@@ -1,0 +1,10 @@
+client_secrets.json
+token*.json
+*.mp4
+*.mp3
+*.srt
+*.jpg
+*.png
+*.webp
+concat.txt
+__pycache__/
