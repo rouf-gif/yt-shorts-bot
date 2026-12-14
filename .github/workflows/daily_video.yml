@@ -23,10 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 1 # Runs channels one-by-one so topics.json never has git conflicts
+      max-parallel: 1
       matrix:
-        # Once science works, change this line to: [science, psychology, tech]
-        channel: [science]
+        channel: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.channel) || '["science", "psychology", "tech"]') }}
 
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +42,7 @@ jobs:
 
       - name: Restore YouTube OAuth token
         env:
-          CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || matrix.channel }}
+          CHANNEL: ${{ matrix.channel }}
           YT_TOKEN_SCIENCE_B64: ${{ secrets.YT_TOKEN_SCIENCE_B64 }}
           YT_TOKEN_PSYCHOLOGY_B64: ${{ secrets.YT_TOKEN_PSYCHOLOGY_B64 }}
           YT_TOKEN_TECH_B64: ${{ secrets.YT_TOKEN_TECH_B64 }}
@@ -57,15 +56,15 @@ jobs:
 
       - name: Generate and upload Short
         env:
-          CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || matrix.channel }}
+          CHANNEL: ${{ matrix.channel }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python main.py --channel "$CHANNEL"
 
       - name: Update topic queue
         env:
-          CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || matrix.channel }}
+          CHANNEL: ${{ matrix.channel }}
         run: |
-          rm -f token.json *.mp4 *.mp3 *.srt *.jpg *.png *.webp concat.txt
+          rm -f token.json *.mp4 *.mp3 *.srt *.webm *.ogv *.jpg *.png *.webp concat.txt
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add topics.json
