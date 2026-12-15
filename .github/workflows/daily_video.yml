@@ -2,15 +2,16 @@ name: Daily YouTube Shorts Bot
 
 on:
   schedule:
-    - cron: '30 8 * * *' # Daily at 08:30 UTC (2:00 PM IST)
+    - cron: '17 8 * * *' # Daily at 08:17 UTC (1:47 PM IST)
   workflow_dispatch:
     inputs:
       channel:
-        description: 'Channel to test manually'
-        required: true
-        default: 'science'
+        description: 'Channel to run'
+        required: false
+        default: 'all'
         type: choice
         options:
+          - all
           - science
           - psychology
           - tech
@@ -25,7 +26,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        channel: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.channel) || '["science", "psychology", "tech"]') }}
+        channel: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.channel != null && inputs.channel != '' && inputs.channel != 'all') && format('["{0}"]', inputs.channel) || '["science", "psychology", "tech"]') }}
 
     steps:
       - uses: actions/checkout@v4
