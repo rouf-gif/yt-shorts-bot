@@ -1,5 +1,25 @@
 {
   "science": [],
   "psychology": [],
-  "tech": []
+  "tech": [
+    "Your $1,200 smartphone literally pastes fake Moon stickers over blurry white circles.",
+    "Teslas slam the brakes at highway speeds because their cameras feared the moon.",
+    "Roomba vacuums photographed owners sitting on toilets and leaked images to gig workers.",
+    "Silicon Valley raised $120 million for a juicer beaten by bare human hands.",
+    "Apple put the Magic Mouse charger underneath so you look stupid using it.",
+    "HP printers genuinely refuse to print black text because you ran out of yellow.",
+    "Audiophiles paid $1,000 for gold audio cables easily beaten by a coat hanger.",
+    "Boeing 787s can lose all power unless rebooted like a PC every 51 days.",
+    "That office thermostat you aggressively adjust isn't even connected to any wires.",
+    "Car companies bricked remote starters because they cheaped out on obsolete 3G tech.",
+    "Sony secretly installed actual malware on customer PCs to stop copying music CDs.",
+    "Nintendo charged eighty dollars for Joy-Cons killed by five cents of cheap graphite.",
+    "McDonald's ice cream machines hide secret error codes to force expensive service calls.",
+    "Smart TVs secretly screenshot your screen every second to sell your viewing shame."
+  ],
+  "used": {
+    "tech": [
+      "Apple spent billions designing a keyboard that died from a single bread crumb."
+    ]
+  }
 }
