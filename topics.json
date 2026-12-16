@@ -1,10 +1,27 @@
 {
   "science": [],
-  "psychology": [],
+  "psychology": [
+    "The brain's sudden urge to clean the whole house at 3 AM.",
+    "Why you wave back at someone who wasn't waving at you.",
+    "Pretending to look busy on your phone to dodge people.",
+    "Why your brain picks the absolute worst time to remember embarrassment.",
+    "Forgetting why you walked into a room the microsecond you arrive.",
+    "Replaying a stupid thing you said five years ago while trying to sleep.",
+    "Why checking the fridge five times magically changes nothing.",
+    "The intense panic of a doorbell ringing when you aren't expecting guests.",
+    "Nodding and smiling while having no clue what they just said.",
+    "Why you suddenly walk super fast when someone is right behind you.",
+    "Planning an entire imaginary argument in the shower and winning.",
+    "Leaving an item in your online cart for days just to watch it sit.",
+    "Why you scroll endlessly while complaining that there is nothing to watch.",
+    "Checking your locked front door three times because you blacked out."
+  ],
   "tech": [],
   "used": {
     "science": [],
-    "psychology": [],
+    "psychology": [
+      "Why you rehearse phone calls like a terrified hostage negotiator."
+    ],
     "tech": []
   }
 }
