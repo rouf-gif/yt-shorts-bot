@@ -19,7 +19,7 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
-MODEL_CANDIDATES = ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+MODEL_CANDIDATES = ["gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-3.8-flash"]
 USER_AGENT = "YTShortsBot/1.0 (https://github.com/rouf-gif/yt-shorts-bot)"
 
 CHANNEL_CONFIG = {
