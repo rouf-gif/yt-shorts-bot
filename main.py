@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -18,41 +19,51 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
-MODEL_CANDIDATES = ["gemini-3.8-flash", "gemini-2.5-flash"]
+MODEL_CANDIDATES = ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
 USER_AGENT = "YTShortsBot/1.0 (https://github.com/rouf-gif/yt-shorts-bot)"
 
 CHANNEL_CONFIG = {
     "science": {
-        "niche": "bizarre, unhinged, hilarious true science facts",
-        "roast_angle": "playfully roast humanity's pathetic survival design, absurd laws of nature, and things people confidently get wrong",
+        "niche": "hilarious, easy-to-understand everyday science facts",
+        "roast_angle": "playfully roast how weird human bodies and everyday nature are using super simple everyday comparisons",
         "voice": "en-US-ChristopherNeural",
-        "rate": "+14%",
-        "pitch": "+3Hz",
+        "rate": "+4%",
+        "pitch": "+0Hz",
         "category_id": "28",
-        "fallback_queries": ["explosion fire", "lightning storm", "space earth", "ocean waves"],
+        "fallback_queries": ["space earth", "ocean waves", "lightning storm", "laboratory science"],
     },
     "psychology": {
-        "niche": "hilariously weird human brain glitches, petty biases, and chaotic social psychology",
-        "roast_angle": "directly roast the viewer's overthinking, toxic brain habits, awkward social instincts, and main-character delusions",
+        "niche": "funny, relatable human brain habits and everyday psychology",
+        "roast_angle": "playfully roast everyday human habits like overthinking, awkwardness, and laziness in a friendly, relatable way",
         "voice": "en-US-AriaNeural",
-        "rate": "+14%",
-        "pitch": "+3Hz",
+        "rate": "+4%",
+        "pitch": "+0Hz",
         "category_id": "27",
-        "fallback_queries": ["city crowd", "laughing face", "traffic jam", "night street"],
+        "fallback_queries": ["city crowd", "people walking", "coffee shop", "night street"],
     },
     "tech": {
-        "niche": "absurd tech fails, bizarre hidden engineering hacks, and crazy things inside everyday gadgets",
-        "roast_angle": "playfully roast the viewer's screen addiction, lazy billion-dollar engineering shortcuts, and how smart devices outsmart humans",
+        "niche": "funny, easy-to-understand secrets behind everyday phones, apps, and gadgets",
+        "roast_angle": "playfully roast our phone habits and clever shortcuts hidden inside everyday technology using plain language",
         "voice": "en-US-AndrewNeural",
-        "rate": "+14%",
-        "pitch": "+3Hz",
+        "rate": "+4%",
+        "pitch": "+0Hz",
         "category_id": "28",
-        "fallback_queries": ["robot machine", "rocket launch", "computer circuit", "laser light"],
+        "fallback_queries": ["smartphone screen", "computer electronics", "robot machine", "rocket launch"],
     },
 }
 
 
-def call_gemini_json(prompt: str) -> dict:
+def parse_json_response(raw_text: str) -> dict:
+    cleaned = raw_text.strip()
+    cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+    cleaned = re.sub(r"\s*```$", "", cleaned)
+    data = json.loads(cleaned)
+    if not isinstance(data, dict):
+        raise ValueError("Expected JSON object from Gemini")
+    return data
+
+
+def call_gemini_json(prompt: str, required_keys: list[str]) -> dict:
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     last_err = None
     for model_id in MODEL_CANDIDATES:
@@ -63,7 +74,11 @@ def call_gemini_json(prompt: str) -> dict:
                     contents=prompt,
                     config=types.GenerateContentConfig(response_mime_type="application/json"),
                 )
-                return json.loads(resp.text)
+                data = parse_json_response(resp.text)
+                missing = [k for k in required_keys if not data.get(k)]
+                if missing:
+                    raise ValueError(f"Missing required keys: {missing}")
+                return data
             except Exception as e:
                 last_err = e
                 wait = 15 * attempt
@@ -87,21 +102,22 @@ def save_topics_data(data: dict) -> None:
 def refill_topics(channel: str, cfg: dict, used_topics: list[str]) -> list[str]:
     avoid_list = "\n".join(f"- {t}" for t in used_topics[-60:]) if used_topics else "None yet"
     prompt = f"""
-    Generate 15 wild, hilarious, roast-worthy YouTube Shorts topic ideas for a channel about {cfg["niche"]}.
-    Roast angle: {cfg["roast_angle"]}.
+    Generate 15 hilarious, super relatable YouTube Shorts topic ideas for a channel about {cfg["niche"]}.
+    Comedy style: {cfg["roast_angle"]}.
+
     Rules:
-    - Each topic must be 100% real and factually true, yet sound ridiculous, embarrassing, or unhinged.
-    - Frame each topic as a punchy, provocative premise under 14 words that begs for a savage comedic breakdown.
-    - Focus on concrete, visual, relatable things that pair well with real-world video footage.
+    - Every topic must be 100% real and true, and instantly easy for anyone to understand in 2 seconds.
+    - No complicated academic terms, obscure trivia, or confusing theories. Pick everyday things everyone experiences.
+    - Each topic should be 1 clear, curiosity-sparking sentence under 12 words.
     - Do NOT repeat or closely paraphrase any of these already-used topics:
     {avoid_list}
 
     Return ONLY valid JSON with this exact key:
     - "topics": list of 15 topic strings
     """
-    new_topics = call_gemini_json(prompt).get("topics", [])
+    new_topics = call_gemini_json(prompt, ["topics"]).get("topics", [])
     used_lower = {t.strip().lower() for t in used_topics}
-    return [t.strip() for t in new_topics if isinstance(t, str) and t.strip().lower() not in used_lower]
+    return [t.strip() for t in new_topics if isinstance(t, str) and t.strip() and t.strip().lower() not in used_lower]
 
 
 def get_next_topic(channel: str, cfg: dict) -> str:
@@ -110,7 +126,7 @@ def get_next_topic(channel: str, cfg: dict) -> str:
     used = data.setdefault("used", {}).setdefault(channel, [])
 
     if not queue:
-        print(f"[{channel}] Queue empty — asking Gemini for 15 roast-worthy fresh topics...")
+        print(f"[{channel}] Queue empty — asking Gemini for 15 funny, easy-to-understand topics...")
         queue = refill_topics(channel, cfg, used)
         if not queue:
             raise RuntimeError(f"Gemini failed to generate fresh topics for {channel}")
@@ -135,34 +151,47 @@ def consume_topic(channel: str, topic: str) -> None:
 
 def generate_script(topic: str, cfg: dict) -> dict:
     prompt = f"""
-    Write a brutally funny, fast-paced 35-second YouTube Short for a channel about {cfg["niche"]}.
-    Roast angle: {cfg["roast_angle"]}.
+    Write a hilarious, crystal-clear 30-second YouTube Short for a channel about {cfg["niche"]}.
+    Comedy style: {cfg["roast_angle"]}.
     Topic: "{topic}"
 
-    Mandatory Structure & Comedy Rules:
-    1. THE HOOK (Sentence 1, under 12 words): Open with an instant, aggressive-funny callout or roast aimed directly at the viewer or subject so they cannot scroll away (e.g., calling out their brain, habits, or false confidence). NEVER use "Did you know", "Have you ever", or boring intros.
-    2. ROASTING MANNER: Deliver the entire script like a sharp, sarcastic stand-up comic or a ruthless best friend roasting you while dropping mind-blowing real facts. Use witty insults, ridiculous comparisons, and petty side-comments. Keep it hilariously savage and relatable without using slurs or hate speech.
-    3. THE MIC-DROP CLOSER: End the final sentence with one last devastating, laugh-out-loud roast or twist punchline that makes viewers comment or rewatch.
-    4. ACCURACY & FORMAT: Every underlying fact must be 100% real. Spoken narration ONLY: 85 to 105 words, punchy short sentences, NO stage directions, NO hashtags in script, NO emojis.
+    STRICT CLARITY & COMEDY RULES:
+    1. PROPER HOOK (Sentence 1, under 10 words): Grab attention immediately with a bold, funny, crystal-clear hook or playful callout that makes the viewer curious right away. Never start with "Did you know" or "Have you ever".
+    2. SUPER EASY TO UNDERSTAND: Write in simple, conversational 6th-grade English—like telling a funny story to a friend. Use ZERO jargon, ZERO complicated words, and stick to ONE clear idea from start to finish.
+    3. ACTUALLY FUNNY (NOT CONFUSING): Use 2 to 3 sharp, relatable jokes, absurd everyday comparisons, or light playful roasts that land immediately because the listener clearly understands the point.
+    4. CLEAN PUNCHLINE ENDING: Close with one short, funny mic-drop sentence that ties the whole Short together.
+    5. FORMAT: Spoken narration ONLY. Strictly 75 to 90 words total. Short, clean sentences with clear periods so the narrator pauses naturally. NO stage directions, NO hashtags, NO emojis.
 
     Return ONLY valid JSON with these exact keys:
-    - "title": savage, hilarious, click-worthy title under 65 characters
-    - "description": 2 sarcastic short sentences + #Shorts
+    - "title": funny, clear, clickable title under 60 characters
+    - "description": 2 short witty sentences + #Shorts
     - "tags": list of 6 relevant tags
     - "script": the spoken narration
-    - "video_queries": list of 8 simple 1-to-2 word concrete filmable video search phrases matching the wild visuals in the script (e.g. "rocket explosion", "angry monkey", "lightning strike", "spinning earth", "robot arm"; avoid abstract words)
+    - "video_queries": list of 6 simple 1-to-2 word concrete filmable video search phrases matching the script in order (e.g. "ocean waves", "sleeping cat", "rocket launch", "busy street"; avoid abstract words)
     """
-    return call_gemini_json(prompt)
+    return call_gemini_json(prompt, ["title", "description", "script", "video_queries"])
 
 
 async def make_voiceover(text: str, cfg: dict, out_mp3: str) -> None:
-    communicate = edge_tts.Communicate(
-        text,
-        cfg["voice"],
-        rate=cfg.get("rate", "+14%"),
-        pitch=cfg.get("pitch", "+3Hz"),
-    )
-    await communicate.save(out_mp3)
+    last_err = None
+    for attempt in range(1, 4):
+        try:
+            communicate = edge_tts.Communicate(
+                text,
+                cfg["voice"],
+                rate=cfg.get("rate", "+4%"),
+                pitch=cfg.get("pitch", "+0Hz"),
+            )
+            await communicate.save(out_mp3)
+            if Path(out_mp3).exists() and Path(out_mp3).stat().st_size > 10_000:
+                return
+            raise RuntimeError("Generated voiceover file was empty")
+        except Exception as e:
+            last_err = e
+            print(f"[TTS] Attempt {attempt}/3 failed: {e}")
+            if attempt < 3:
+                await asyncio.sleep(5 * attempt)
+    raise RuntimeError(f"Edge-TTS failed after 3 attempts: {last_err}")
 
 
 def fmt_ts(sec: float) -> str:
@@ -177,14 +206,25 @@ def make_captions(audio_path: str, out_srt: str) -> None:
     model = WhisperModel("tiny", device="cpu", compute_type="int8")
     segments, _ = model.transcribe(audio_path, word_timestamps=True)
     words = [w for seg in segments if seg.words for w in seg.words]
+    if not words:
+        raise RuntimeError("Whisper produced no words from voiceover")
+
+    # Group into clean, readable 3-word phrases that break naturally on punctuation
+    chunks = []
+    current = []
+    for w in words:
+        current.append(w)
+        token = w.word.strip()
+        if len(current) >= 3 or token.endswith((".", "?", "!", ",")):
+            chunks.append(current)
+            current = []
+    if current:
+        chunks.append(current)
 
     lines = []
-    idx = 1
-    for i in range(0, len(words), 2):
-        chunk = words[i : i + 2]
+    for idx, chunk in enumerate(chunks, start=1):
         text = " ".join(w.word.strip() for w in chunk).upper()
         lines.append(f"{idx}\n{fmt_ts(chunk[0].start)} --> {fmt_ts(chunk[-1].end)}\n{text}\n")
-        idx += 1
 
     Path(out_srt).write_text("\n".join(lines), encoding="utf-8")
 
@@ -364,15 +404,17 @@ def fetch_broll_clip(query: str, fallbacks: list[str], out_stem: str, used_ids: 
 
 
 def render_short(queries: list[str], fallbacks: list[str], audio_mp3: str, captions_srt: str, out_mp4: str) -> None:
-    total_dur = get_duration(audio_mp3) + 0.35
+    total_dur = get_duration(audio_mp3) + 0.4
     used_ids = set()
 
-    raw_clips = [fetch_broll_clip(q, fallbacks, f"raw_{i}", used_ids) for i, q in enumerate(queries)]
+    search_list = (queries if queries else fallbacks)[:6]
+    raw_clips = [fetch_broll_clip(q, fallbacks, f"raw_{i}", used_ids) for i, q in enumerate(search_list)]
     valid_clips = [c for c in raw_clips if c]
     if not valid_clips:
         raise RuntimeError("No video clips downloaded — aborting instead of uploading a blank video.")
 
-    segment_count = max(10, len(queries))
+    # Smooth ~5-second pacing across 6 clips so viewers can easily watch and read
+    segment_count = max(6, len(search_list))
     clip_dur = total_dur / segment_count
 
     norm_files = []
@@ -392,12 +434,7 @@ def render_short(queries: list[str], fallbacks: list[str], audio_mp3: str, capti
         else:
             input_args = ["-stream_loop", "-1", "-i", src, "-t", f"{clip_dur:.2f}"]
 
-        if i % 2 == 1:
-            scale_expr = "scale=1242:2208:force_original_aspect_ratio=increase,crop=1080:1920"
-        else:
-            scale_expr = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"
-
-        vf = f"{scale_expr},eq=contrast=1.08:saturation=1.22,fps=30,setsar=1"
+        vf = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=contrast=1.05:saturation=1.12,fps=30,setsar=1"
 
         subprocess.run([
             "ffmpeg", "-y", *input_args,
@@ -407,10 +444,11 @@ def render_short(queries: list[str], fallbacks: list[str], audio_mp3: str, capti
         ], check=True)
         norm_files.append(norm)
 
+    # Clean, high-contrast bold yellow captions sized to stay neatly inside the frame
     style = (
-        "FontName=DejaVu Sans,FontSize=24,Bold=1,"
+        "FontName=DejaVu Sans,FontSize=18,Bold=1,"
         "PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,"
-        "BorderStyle=1,Outline=3,Shadow=2,Alignment=2,MarginV=110"
+        "BorderStyle=1,Outline=2.5,Shadow=1,Alignment=2,MarginV=85"
     )
     inputs = []
     for f in norm_files:
@@ -451,15 +489,32 @@ def upload_youtube(video_path: str, meta: dict, category_id: str) -> str:
             "selfDeclaredMadeForKids": False,
         },
     }
-    req = youtube.videos().insert(
-        part="snippet,status",
-        body=body,
-        media_body=MediaFileUpload(video_path, chunksize=-1, resumable=True),
-    )
-    response = None
-    while response is None:
-        _, response = req.next_chunk()
-    return response["id"]
+
+    last_err = None
+    for attempt in range(1, 4):
+        try:
+            req = youtube.videos().insert(
+                part="snippet,status",
+                body=body,
+                media_body=MediaFileUpload(video_path, chunksize=-1, resumable=True),
+            )
+            response = None
+            while response is None:
+                _, response = req.next_chunk()
+            return response["id"]
+        except Exception as e:
+            last_err = e
+            print(f"[YouTube] Upload attempt {attempt}/3 failed: {e}")
+            if attempt < 3:
+                time.sleep(15 * attempt)
+    raise RuntimeError(f"YouTube upload failed after 3 attempts: {last_err}")
+
+
+def cleanup_temp_files() -> None:
+    patterns = ["raw_*", "norm_*.mp4", "voice.mp3", "captions.srt", "output.mp4"]
+    for pat in patterns:
+        for p in Path(".").glob(pat):
+            p.unlink(missing_ok=True)
 
 
 def main() -> None:
@@ -468,20 +523,23 @@ def main() -> None:
     args = parser.parse_args()
 
     cfg = CHANNEL_CONFIG[args.channel]
-    topic = get_next_topic(args.channel, cfg)
-    print(f"[{args.channel}] Topic: {topic}")
+    try:
+        topic = get_next_topic(args.channel, cfg)
+        print(f"[{args.channel}] Topic: {topic}")
 
-    meta = generate_script(topic, cfg)
-    print(f"[{args.channel}] Title: {meta['title']}")
+        meta = generate_script(topic, cfg)
+        print(f"[{args.channel}] Title: {meta['title']}")
 
-    asyncio.run(make_voiceover(meta["script"], cfg, "voice.mp3"))
-    make_captions("voice.mp3", "captions.srt")
-    queries = meta.get("video_queries", meta.get("image_queries", []))[:8]
-    render_short(queries, cfg["fallback_queries"], "voice.mp3", "captions.srt", "output.mp4")
+        asyncio.run(make_voiceover(meta["script"], cfg, "voice.mp3"))
+        make_captions("voice.mp3", "captions.srt")
+        queries = meta.get("video_queries", [])[:6]
+        render_short(queries, cfg["fallback_queries"], "voice.mp3", "captions.srt", "output.mp4")
 
-    video_id = upload_youtube("output.mp4", meta, cfg["category_id"])
-    consume_topic(args.channel, topic)
-    print(f"[{args.channel}] Uploaded Public: https://youtube.com/shorts/{video_id}")
+        video_id = upload_youtube("output.mp4", meta, cfg["category_id"])
+        consume_topic(args.channel, topic)
+        print(f"[{args.channel}] Auto-Published Public: https://youtube.com/shorts/{video_id}")
+    finally:
+        cleanup_temp_files()
 
 
 if __name__ == "__main__":
