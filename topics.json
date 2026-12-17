@@ -30,7 +30,22 @@
     "Why you scroll endlessly while complaining that there is nothing to watch.",
     "Checking your locked front door three times because you blacked out."
   ],
-  "tech": [],
+  "tech": [
+    "Your phone knows you're scrolling in bed at 3 AM.",
+    "The secret undo trick that saves your accidental angry texts.",
+    "Why typing with two thumbs makes you look aggressively busy.",
+    "How your camera roll secretly judges your 47 identical selfies.",
+    "The hidden battery drainer you're too lazy to turn off.",
+    "Why clearing all your open apps actually ruins your battery.",
+    "How autocorrect waits until you're serious to ruin your life.",
+    "The secret tracking map showing everywhere you went today.",
+    "Why your phone brightness betrays you in a dark room.",
+    "How apps listen to your silence and still send weird ads.",
+    "The secret double-tap trick on your phone's invisible back button.",
+    "Why deleting a photo never actually deletes the photo.",
+    "How your alarm volume acts like a sleepy little liar.",
+    "The secret charging habit destroying your battery life daily."
+  ],
   "used": {
     "science": [
       "Your brain ignores your nose all day like a bad roommate."
@@ -39,6 +54,8 @@
       "Why you rehearse phone calls like a terrified hostage negotiator.",
       "The brain's sudden urge to clean the whole house at 3 AM."
     ],
-    "tech": []
+    "tech": [
+      "Why your phone always hears the exact item you just mentioned."
+    ]
   }
 }
