@@ -3,10 +3,10 @@ import asyncio
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 from pathlib import Path
-from urllib.parse import quote
 
 import edge_tts
 import requests
@@ -22,33 +22,53 @@ SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 MODEL_CANDIDATES = ["gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-3.8-flash"]
 USER_AGENT = "YTShortsBot/1.0 (https://github.com/rouf-gif/yt-shorts-bot)"
 
+# Strict metadata blocklist to reject nudity, adult, swimwear, medical, anatomical, or art-nude clips
+UNSAFE_METADATA_PATTERN = re.compile(
+    r"\b("
+    r"nude|nudity|naked|sex|sexual|erotic|porn|pornograph\w*|nsfw|adult|xxx|fetish|bdsm|"
+    r"breast\w*|nipple\w*|genital\w*|vulva|vagina|penis|butt\w*|crotch|groin|topless|bare|"
+    r"bikini|lingerie|underwear|swimsuit|swimwear|undress\w*|strip\w*|bath\w*|shower\w*|beach|"
+    r"anatom\w*|medical|surg\w*|autopsy|corpse|cadaver|blood|gore|wound|injury|childbirth|"
+    r"birth|pregnan\w*|massage|sensual|kiss\w*|intimate|boudoir|playboy|pinup|burlesque|"
+    r"statue|sculpture|venus|painting|torso|belly|dancer|model|fashion|bedroom|bed|skin|"
+    r"violen\w*|weapon\w*|gun\w*|suicide|self-harm|drug\w*|cocaine|heroin"
+    r")\b",
+    re.IGNORECASE,
+)
+
 CHANNEL_CONFIG = {
     "science": {
-        "niche": "hilarious, easy-to-understand everyday science facts",
-        "roast_angle": "playfully roast how weird human bodies and everyday nature are using super simple everyday comparisons",
+        "brand_handle": "@CurioLab",
+        "series_name": "Weird Science",
+        "niche": "mind-blowing, hilarious, 100% family-friendly everyday science facts",
+        "roast_angle": "playfully roast how ridiculous everyday nature, space, and physics are using super simple analogies",
         "voice": "en-US-ChristopherNeural",
-        "rate": "+4%",
+        "rate": "+7%",
         "pitch": "+0Hz",
         "category_id": "28",
-        "fallback_queries": ["space earth", "ocean waves", "lightning storm", "laboratory science"],
+        "fallback_queries": ["earth from space", "solar flare", "mars rover", "aurora borealis", "ocean waves", "lightning storm"],
     },
     "psychology": {
-        "niche": "funny, relatable human brain habits and everyday psychology",
-        "roast_angle": "playfully roast everyday human habits like overthinking, awkwardness, and laziness in a friendly, relatable way",
+        "brand_handle": "@MindCue",
+        "series_name": "Brain Glitch",
+        "niche": "hyper-relatable, hilarious, 100% family-friendly human brain glitches and everyday habits",
+        "roast_angle": "playfully expose relatable everyday habits like overthinking, awkward silence, and procrastination so viewers laugh and comment",
         "voice": "en-US-AriaNeural",
-        "rate": "+4%",
+        "rate": "+7%",
         "pitch": "+0Hz",
         "category_id": "27",
-        "fallback_queries": ["city crowd", "people walking", "coffee shop", "night street"],
+        "fallback_queries": ["city lights night", "clouds timelapse", "clock gears", "earth timelapse", "aurora borealis", "city traffic"],
     },
     "tech": {
-        "niche": "funny, easy-to-understand secrets behind everyday phones, apps, and gadgets",
-        "roast_angle": "playfully roast our phone habits and clever shortcuts hidden inside everyday technology using plain language",
+        "brand_handle": "@CircuitPulse",
+        "series_name": "Tech Secret",
+        "niche": "jaw-dropping, hilarious, 100% family-friendly secrets behind everyday phones, apps, and machines",
+        "roast_angle": "playfully roast our everyday phone habits and sneaky shortcuts built into modern gadgets using plain English",
         "voice": "en-US-AndrewNeural",
-        "rate": "+4%",
+        "rate": "+7%",
         "pitch": "+0Hz",
         "category_id": "28",
-        "fallback_queries": ["smartphone screen", "computer electronics", "robot machine", "rocket launch"],
+        "fallback_queries": ["rocket launch", "satellite orbit", "mars rover", "space station", "computer circuit", "earth from space"],
     },
 }
 
@@ -90,6 +110,110 @@ def call_gemini_json(prompt: str, required_keys: list[str]) -> dict:
     raise RuntimeError(f"All Gemini models failed after retries: {last_err}")
 
 
+def extract_sample_frames(video_path: str, timestamps: list[float]) -> list[bytes]:
+    frames = []
+    for idx, ts in enumerate(timestamps):
+        tmp_jpg = f"safety_frame_{os.getpid()}_{idx}.jpg"
+        try:
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-ss", f"{max(0.0, ts):.2f}", "-i", video_path,
+                    "-frames:v", "1", "-vf", "scale=512:-2", "-q:v", "4", tmp_jpg,
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=True,
+            )
+            p = Path(tmp_jpg)
+            if p.exists() and p.stat().st_size > 500:
+                frames.append(p.read_bytes())
+        except Exception:
+            pass
+        finally:
+            Path(tmp_jpg).unlink(missing_ok=True)
+    return frames
+
+
+def check_youtube_policy_safety(frames: list[bytes], text_context: str = "") -> tuple[bool, str]:
+    """Fail-closed Gemini Vision safety gate enforcing strict YouTube Community Guidelines."""
+    if not frames:
+        return False, "No video frames could be extracted for safety verification"
+
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    prompt = f"""
+    You are an ultra-strict YouTube Community Guidelines and Advertiser-Friendly safety moderator.
+    Inspect EVERY provided video frame (and any text below) carefully.
+
+    Set "safe": false if ANY frame or text contains or even slightly hints at:
+    - Any nudity, partial nudity, bare torsos/chests, exposed skin, underwear, lingerie, swimwear/bikinis, or suggestive poses (including nude statues, paintings, or vintage footage)
+    - Medical, surgical, anatomical, graphic, or disturbing body imagery
+    - Sexual, romantic, or adult themes, or anything that could trigger a YouTube strike or 18+ age-restriction
+    - Gore, blood, violence, weapons, self-harm, illegal drugs, hate symbols, harassment, or profanity
+
+    Set "safe": true ONLY if EVERY frame and all text are 100% G/PG rated, completely clean, and safe for all ages on YouTube.
+
+    {text_context}
+
+    Return ONLY valid JSON:
+    {{"safe": true or false, "reason": "short explanation"}}
+    """
+    parts = [prompt] + [types.Part.from_bytes(data=b, mime_type="image/jpeg") for b in frames]
+
+    for model_id in MODEL_CANDIDATES:
+        for attempt in range(1, 3):
+            try:
+                resp = client.models.generate_content(
+                    model=model_id,
+                    contents=parts,
+                    config=types.GenerateContentConfig(response_mime_type="application/json"),
+                )
+                if not resp.text:
+                    return False, "Blocked by Gemini safety filter (empty response)"
+                data = parse_json_response(resp.text)
+                is_safe = data.get("safe") is True
+                reason = str(data.get("reason", "No reason provided"))
+                return is_safe, reason
+            except Exception as e:
+                msg = str(e).lower()
+                if any(k in msg for k in ("safety", "blocked", "prohibited", "harm")):
+                    return False, f"Blocked by safety filter: {e}"
+                print(f"[SafetyGate] {model_id} attempt {attempt}/2 error: {e}")
+                if attempt < 2:
+                    time.sleep(8)
+    # Fail closed: never allow an unverified video onto YouTube
+    return False, "Safety check could not be completed (failing closed)"
+
+
+def is_clip_youtube_safe(video_path: str, sample_count: int = 5) -> bool:
+    try:
+        dur = get_duration(video_path)
+    except Exception:
+        return False
+    timestamps = [(i + 0.5) / sample_count * dur for i in range(sample_count)]
+    frames = extract_sample_frames(video_path, timestamps)
+    safe, reason = check_youtube_policy_safety(frames)
+    if not safe:
+        print(f"  [REJECTED CLIP] {video_path}: {reason}")
+    return safe
+
+
+def audit_final_video_safety(video_path: str, meta: dict) -> None:
+    dur = get_duration(video_path)
+    timestamps = [(i + 0.5) / 12.0 * dur for i in range(12)]
+    frames = extract_sample_frames(video_path, timestamps)
+    text_context = (
+        f"Title: {meta.get('title', '')}\n"
+        f"Hook Banner: {meta.get('hook_banner', '')}\n"
+        f"Description: {meta.get('description', '')}\n"
+        f"Pinned Comment: {meta.get('pinned_comment', '')}\n"
+        f"Script: {meta.get('script', '')}"
+    )
+    safe, reason = check_youtube_policy_safety(frames, text_context)
+    if not safe:
+        raise RuntimeError(f"UPLOAD ABORTED — Final YouTube Policy Safety Gate rejected video: {reason}")
+    print(f"[SafetyGate] Final video PASSED YouTube policy audit: {reason}")
+
+
 def load_topics_data() -> dict:
     path = Path("topics.json")
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -99,16 +223,27 @@ def save_topics_data(data: dict) -> None:
     Path("topics.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
+def get_episode_number(channel: str) -> int:
+    data = load_topics_data()
+    counts = data.get("episode_counts", {})
+    if channel in counts:
+        return int(counts[channel])
+    used = data.get("used", {}).get(channel, [])
+    return len(used) + 1
+
+
 def refill_topics(channel: str, cfg: dict, used_topics: list[str]) -> list[str]:
     avoid_list = "\n".join(f"- {t}" for t in used_topics[-60:]) if used_topics else "None yet"
     prompt = f"""
-    Generate 15 hilarious, super relatable YouTube Shorts topic ideas for a channel about {cfg["niche"]}.
+    Generate 15 binge-worthy, hilarious, mass-appeal, 100% YouTube-safe Shorts episode ideas for the recurring series "{cfg["series_name"]}" ({cfg["niche"]}).
     Comedy style: {cfg["roast_angle"]}.
 
-    Rules:
-    - Every topic must be 100% real and true, and instantly easy for anyone to understand in 2 seconds.
-    - No complicated academic terms, obscure trivia, or confusing theories. Pick everyday things everyone experiences.
-    - Each topic should be 1 clear, curiosity-sparking sentence under 12 words.
+    SUBSCRIBER-GROWTH & SAFETY RULES:
+    - Broad mass appeal: pick relatable everyday topics that millions of viewers immediately connect with (daily habits, phones, sleep, memory, money, time, space, weather, food).
+    - High "binge factor": every idea should feel like an episode in a hilarious signature series viewers want to subscribe to and binge.
+    - Strictly G/PG and Advertiser-Friendly: NO sexual, romantic, anatomical, medical, body-part, violence, self-harm, drug, or controversial topics.
+    - Instantly understandable in 2 seconds. Zero obscure trivia or jargon.
+    - Each topic must be 1 curiosity-gap sentence under 12 words.
     - Do NOT repeat or closely paraphrase any of these already-used topics:
     {avoid_list}
 
@@ -126,7 +261,7 @@ def get_next_topic(channel: str, cfg: dict) -> str:
     used = data.setdefault("used", {}).setdefault(channel, [])
 
     if not queue:
-        print(f"[{channel}] Queue empty — asking Gemini for 15 funny, easy-to-understand topics...")
+        print(f"[{channel}] Queue empty — asking Gemini for 15 binge-worthy, YouTube-safe topics...")
         queue = refill_topics(channel, cfg, used)
         if not queue:
             raise RuntimeError(f"Gemini failed to generate fresh topics for {channel}")
@@ -136,7 +271,7 @@ def get_next_topic(channel: str, cfg: dict) -> str:
     return queue[0]
 
 
-def consume_topic(channel: str, topic: str) -> None:
+def consume_topic(channel: str, topic: str, episode_num: int) -> None:
     data = load_topics_data()
     queue = data.get(channel, [])
     if queue:
@@ -146,70 +281,122 @@ def consume_topic(channel: str, topic: str) -> None:
     used = data.setdefault("used", {}).setdefault(channel, [])
     if topic not in used:
         used.append(topic)
+
+    data.setdefault("episode_counts", {})[channel] = episode_num + 1
     save_topics_data(data)
 
 
-def generate_script(topic: str, cfg: dict) -> dict:
+def generate_script(topic: str, cfg: dict, episode_num: int) -> dict:
     prompt = f"""
-    Write a hilarious, crystal-clear 30-second YouTube Short for a channel about {cfg["niche"]}.
+    Write a viral, subscriber-converting, hilarious 30-second YouTube Short for the series "{cfg["series_name"]} #{episode_num}" on {cfg["brand_handle"]} ({cfg["niche"]}).
     Comedy style: {cfg["roast_angle"]}.
     Topic: "{topic}"
 
-    STRICT CLARITY & COMEDY RULES:
-    1. PROPER HOOK (Sentence 1, under 10 words): Grab attention immediately with a bold, funny, crystal-clear hook or playful callout that makes the viewer curious right away. Never start with "Did you know" or "Have you ever".
-    2. SUPER EASY TO UNDERSTAND: Write in simple, conversational 6th-grade English—like telling a funny story to a friend. Use ZERO jargon, ZERO complicated words, and stick to ONE clear idea from start to finish.
-    3. ACTUALLY FUNNY (NOT CONFUSING): Use 2 to 3 sharp, relatable jokes, absurd everyday comparisons, or light playful roasts that land immediately because the listener clearly understands the point.
-    4. CLEAN PUNCHLINE ENDING: Close with one short, funny mic-drop sentence that ties the whole Short together.
-    5. FORMAT: Spoken narration ONLY. Strictly 75 to 90 words total. Short, clean sentences with clear periods so the narrator pauses naturally. NO stage directions, NO hashtags, NO emojis.
+    SUBSCRIBER-GROWTH, RETENTION & YOUTUBE SAFETY RULES:
+    1. 100% YOUTUBE SAFE: Strictly G/PG and Advertiser-Friendly. ZERO profanity, ZERO sexual or body-part jokes, ZERO medical claims, ZERO hate speech. Keep roasts lighthearted and universally relatable.
+    2. 1.5-SECOND SCROLL-STOP HOOK (Sentence 1, max 9 words): Open with a shocking claim or playful callout that creates an instant curiosity gap so nobody swipes away. Never start with "Did you know", "Have you ever", or "Here is".
+    3. ESCALATION & IDENTITY: Keep every sentence in simple 6th-grade English with zero jargon. Every 2 sentences, escalate with a sharper joke, absurd everyday comparison, or twist ("And it gets funnier..."). Make viewers feel like they just discovered a favorite comedy-facts channel.
+    4. SEAMLESS LOOP + SUBSCRIBER MOMENTUM: End with a killer roast punchline that loops naturally back into Sentence 1 so viewers rewatch—WITHOUT sounding needy (NEVER say "like, comment, and subscribe" or "hit the bell" in the spoken script; the visual badge handles the subscribe nudge).
+    5. SWEET-SPOT LENGTH: Spoken narration ONLY. Strictly 80 to 95 words total (target 29-34 seconds for maximum YouTube Shorts watch-time credit). Short, punchy sentences. NO stage directions, NO hashtags, NO emojis.
+    6. HOOK BANNER: Write a punchy 3-to-5 word ALL-CAPS on-screen banner headline for the first 3 seconds (e.g. "YOUR BRAIN LIES DAILY", "PHONES TRICK YOUR EYES").
+    7. COMMENT BAIT: Write a funny 1-sentence debate/confession question for "pinned_comment" that makes viewers immediately reply in the comments (e.g. "Be honest: how many times did you do this today?").
+    8. ULTRA-CLEAN VIDEO QUERIES: For "video_queries", ONLY use 2-word phrases for space, nature, weather, landscapes, machines, cities, clocks, or electronics (e.g. "earth space", "rocket launch", "ocean waves", "city traffic", "lightning storm", "clock gears", "computer circuit"). NEVER query people, human bodies, faces, art, statues, bedrooms, bathrooms, beaches, swimwear, or medical scenes.
 
     Return ONLY valid JSON with these exact keys:
-    - "title": funny, clear, clickable title under 60 characters
-    - "description": 2 short witty sentences + #Shorts
-    - "tags": list of 6 relevant tags
+    - "title": curiosity-gap, funny, family-safe title under 46 characters (do not include episode number; code appends it automatically)
+    - "hook_banner": 3-to-5 word ALL-CAPS hook text for the first 3 seconds
+    - "pinned_comment": 1 funny, debate-starting question to pin in comments
+    - "description": 2 witty family-safe sentences + a fun 1-line reason to subscribe for tomorrow's episode + 3 relevant hashtags including #Shorts
+    - "tags": list of 8 high-search relevant tags
     - "script": the spoken narration
-    - "video_queries": list of 6 simple 1-to-2 word concrete filmable video search phrases matching the script in order (e.g. "ocean waves", "sleeping cat", "rocket launch", "busy street"; avoid abstract words)
+    - "video_queries": list of 8 safe 2-word filmable scenery/space/object/tech video search phrases
     """
-    return call_gemini_json(prompt, ["title", "description", "script", "video_queries"])
+    return call_gemini_json(
+        prompt,
+        ["title", "hook_banner", "pinned_comment", "description", "script", "video_queries"],
+    )
+
+
+def get_duration(media_path: str) -> float:
+    out = subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1", media_path,
+    ]).decode().strip()
+    return float(out)
 
 
 async def make_voiceover(text: str, cfg: dict, out_mp3: str) -> None:
+    raw_mp3 = "raw_voice.mp3"
     last_err = None
     for attempt in range(1, 4):
         try:
             communicate = edge_tts.Communicate(
                 text,
                 cfg["voice"],
-                rate=cfg.get("rate", "+4%"),
+                rate=cfg.get("rate", "+7%"),
                 pitch=cfg.get("pitch", "+0Hz"),
             )
-            await communicate.save(out_mp3)
-            if Path(out_mp3).exists() and Path(out_mp3).stat().st_size > 10_000:
-                return
+            await communicate.save(raw_mp3)
+            if Path(raw_mp3).exists() and Path(raw_mp3).stat().st_size > 10_000:
+                break
             raise RuntimeError("Generated voiceover file was empty")
         except Exception as e:
             last_err = e
             print(f"[TTS] Attempt {attempt}/3 failed: {e}")
             if attempt < 3:
                 await asyncio.sleep(5 * attempt)
-    raise RuntimeError(f"Edge-TTS failed after 3 attempts: {last_err}")
+    else:
+        raise RuntimeError(f"Edge-TTS failed after 3 attempts: {last_err}")
+
+    # Polish voiceover: trim long dead-air pauses, add vocal compression, normalize to -14 LUFS
+    try:
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", raw_mp3,
+                "-af", (
+                    "silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB:"
+                    "stop_periods=-1:stop_duration=0.30:stop_threshold=-45dB,"
+                    "acompressor=threshold=-18dB:ratio=3:attack=10:release=100,"
+                    "loudnorm=I=-14:TP=-1.5:LRA=11"
+                ),
+                "-c:a", "libmp3lame", "-b:a", "192k", out_mp3,
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=True,
+        )
+        if not Path(out_mp3).exists() or get_duration(out_mp3) < 8.0:
+            shutil.copyfile(raw_mp3, out_mp3)
+    except Exception:
+        shutil.copyfile(raw_mp3, out_mp3)
 
 
-def fmt_ts(sec: float) -> str:
-    ms = int(round(sec * 1000))
-    h, ms = divmod(ms, 3_600_000)
-    m, ms = divmod(ms, 60_000)
-    s, ms = divmod(ms, 1000)
-    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+def fmt_ass_ts(sec: float) -> str:
+    cs = max(0, int(round(sec * 100)))
+    h, cs = divmod(cs, 360_000)
+    m, cs = divmod(cs, 6_000)
+    s, cs = divmod(cs, 100)
+    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
 
 
-def make_captions(audio_path: str, out_srt: str) -> None:
+def ass_escape(text: str) -> str:
+    return text.replace("\\", "").replace("{", "(").replace("}", ")").replace("\n", " ").strip()
+
+
+def make_viral_captions(
+    audio_path: str,
+    hook_banner: str,
+    brand_handle: str,
+    episode_num: int,
+    out_ass: str,
+) -> None:
+    audio_dur = get_duration(audio_path)
     model = WhisperModel("tiny", device="cpu", compute_type="int8")
     segments, _ = model.transcribe(audio_path, word_timestamps=True)
     words = [w for seg in segments if seg.words for w in seg.words]
     if not words:
         raise RuntimeError("Whisper produced no words from voiceover")
 
-    # Group into clean, readable 3-word phrases that break naturally on punctuation
     chunks = []
     current = []
     for w in words:
@@ -221,20 +408,68 @@ def make_captions(audio_path: str, out_srt: str) -> None:
     if current:
         chunks.append(current)
 
-    lines = []
-    for idx, chunk in enumerate(chunks, start=1):
-        text = " ".join(w.word.strip() for w in chunk).upper()
-        lines.append(f"{idx}\n{fmt_ts(chunk[0].start)} --> {fmt_ts(chunk[-1].end)}\n{text}\n")
+    header = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
 
-    Path(out_srt).write_text("\n".join(lines), encoding="utf-8")
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Caption,DejaVu Sans,74,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,7,3,2,70,70,520,1
+Style: Hook,DejaVu Sans,64,&H00FFFFFF,&H00FFFFFF,&H002020E0,&H002020E0,-1,0,0,0,100,100,1,0,3,18,0,8,90,90,245,1
+Style: Brand,DejaVu Sans,34,&H28FFFFFF,&H28FFFFFF,&H60000000,&H80000000,-1,0,0,0,100,100,2,0,1,4,0,8,70,70,150,1
+Style: SubCTA,DejaVu Sans,42,&H00FFFFFF,&H00FFFFFF,&H001818D8,&H001818D8,-1,0,0,0,100,100,1,0,3,14,0,2,90,90,370,1
 
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    events = []
+    end_ts = fmt_ass_ts(audio_dur + 0.15)
 
-def get_duration(media_path: str) -> float:
-    out = subprocess.check_output([
-        "ffprobe", "-v", "error", "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1", media_path,
-    ]).decode().strip()
-    return float(out)
+    # Persistent subtle brand + episode badge for instant channel recall across feeds
+    brand_label = ass_escape(f"{brand_handle}  •  EP #{episode_num}").upper()
+    events.append(f"Dialogue: 1,0:00:00.00,{end_ts},Brand,,0,0,0,,{brand_label}")
+
+    # 3-second top scroll-stop hook banner
+    banner_clean = ass_escape(hook_banner).upper()[:42]
+    if banner_clean:
+        events.append(f"Dialogue: 2,0:00:00.00,0:00:03.20,Hook,,0,0,0,,{banner_clean}")
+
+    # Non-intrusive final 3-second Subscribe pill (keeps seamless loop intact)
+    cta_start = fmt_ass_ts(max(3.5, audio_dur - 3.2))
+    cta_label = ass_escape(f"SUBSCRIBE FOR EP #{episode_num + 1}")
+    events.append(f"Dialogue: 2,{cta_start},{end_ts},SubCTA,,0,0,0,,{cta_label}")
+
+    # Word-by-word active yellow pop highlight
+    for c_idx, chunk in enumerate(chunks):
+        next_chunk_start = chunks[c_idx + 1][0].start if c_idx + 1 < len(chunks) else None
+        tokens = [ass_escape(w.word).upper() for w in chunk]
+
+        for w_idx, w in enumerate(chunk):
+            start = max(0.0, float(w.start))
+            if w_idx + 1 < len(chunk):
+                end = float(chunk[w_idx + 1].start)
+            else:
+                end = float(w.end)
+                if next_chunk_start is not None and end > next_chunk_start:
+                    end = float(next_chunk_start)
+
+            if end <= start + 0.04:
+                end = start + 0.08
+
+            styled_parts = []
+            for j, tok in enumerate(tokens):
+                if j == w_idx:
+                    styled_parts.append(r"{\c&H0000FFFF&\fscx108\fscy108}" + tok + r"{\c&H00FFFFFF&\fscx100\fscy100}")
+                else:
+                    styled_parts.append(tok)
+
+            line_text = " ".join(styled_parts)
+            events.append(f"Dialogue: 0,{fmt_ass_ts(start)},{fmt_ass_ts(end)},Caption,,0,0,0,,{line_text}")
+
+    Path(out_ass).write_text(header + "\n".join(events) + "\n", encoding="utf-8")
 
 
 def is_valid_video(path: str) -> bool:
@@ -271,6 +506,42 @@ def download_file(url: str, out_path: str) -> bool:
     return False
 
 
+def fetch_nasa_video(query: str, out_stem: str, used_ids: set) -> str | None:
+    try:
+        r = requests.get(
+            "https://images-api.nasa.gov/search",
+            headers={"User-Agent": USER_AGENT},
+            params={"q": query, "media_type": "video", "page_size": 6},
+            timeout=25,
+        )
+        if r.status_code != 200:
+            return None
+    except requests.RequestException:
+        return None
+
+    for item in r.json().get("collection", {}).get("items", []):
+        meta_item = (item.get("data") or [{}])[0]
+        nasa_id = meta_item.get("nasa_id")
+        manifest_url = item.get("href")
+        if not nasa_id or nasa_id in used_ids or not manifest_url:
+            continue
+        try:
+            assets = requests.get(manifest_url, headers={"User-Agent": USER_AGENT}, timeout=20).json()
+        except Exception:
+            continue
+        mp4s = [u for u in assets if isinstance(u, str) and u.lower().endswith(".mp4")]
+        pick = next((u for u in mp4s if "~medium.mp4" in u or "~mobile.mp4" in u), mp4s[0] if mp4s else None)
+        if not pick:
+            continue
+        out_path = f"{out_stem}.mp4"
+        if download_file(pick, out_path):
+            used_ids.add(nasa_id)
+            if is_clip_youtube_safe(out_path, sample_count=3):
+                return out_path
+            Path(out_path).unlink(missing_ok=True)
+    return None
+
+
 def fetch_wikimedia_video(query: str, out_stem: str, used_ids: set) -> str | None:
     try:
         r = requests.get(
@@ -282,9 +553,10 @@ def fetch_wikimedia_video(query: str, out_stem: str, used_ids: set) -> str | Non
                 "generator": "search",
                 "gsrnamespace": 6,
                 "gsrsearch": f"{query} filetype:video",
-                "gsrlimit": 8,
-                "prop": "imageinfo",
-                "iiprop": "url|size|mime",
+                "gsrlimit": 10,
+                "prop": "imageinfo|categories",
+                "cllimit": 30,
+                "iiprop": "url|size|mime|extmetadata",
             },
             timeout=25,
         )
@@ -303,118 +575,57 @@ def fetch_wikimedia_video(query: str, out_stem: str, used_ids: set) -> str | Non
             continue
         if not (100_000 <= size <= 35_000_000):
             continue
+
+        extmeta = info.get("extmetadata") or {}
+        cats = " ".join(c.get("title", "") for c in page.get("categories", []))
+        desc = str((extmeta.get("ImageDescription") or {}).get("value", ""))
+        meta_blob = f"{page.get('title', '')} {url} {cats} {desc}"
+        if UNSAFE_METADATA_PATTERN.search(meta_blob):
+            print(f"  [BLOCKED METADATA] {page.get('title', url)}")
+            used_ids.add(url)
+            continue
+
         ext = ".webm" if "webm" in mime or url.lower().endswith(".webm") else ".ogv"
         out_path = f"{out_stem}{ext}"
         if download_file(url, out_path):
             used_ids.add(url)
-            return out_path
-    return None
-
-
-def fetch_nasa_video(query: str, out_stem: str, used_ids: set) -> str | None:
-    try:
-        r = requests.get(
-            "https://images-api.nasa.gov/search",
-            headers={"User-Agent": USER_AGENT},
-            params={"q": query, "media_type": "video", "page_size": 6},
-            timeout=25,
-        )
-        if r.status_code != 200:
-            return None
-    except requests.RequestException:
-        return None
-
-    for item in r.json().get("collection", {}).get("items", []):
-        nasa_id = (item.get("data") or [{}])[0].get("nasa_id")
-        manifest_url = item.get("href")
-        if not nasa_id or nasa_id in used_ids or not manifest_url:
-            continue
-        try:
-            assets = requests.get(manifest_url, headers={"User-Agent": USER_AGENT}, timeout=20).json()
-        except Exception:
-            continue
-        mp4s = [u for u in assets if isinstance(u, str) and u.lower().endswith(".mp4")]
-        pick = next((u for u in mp4s if "~medium.mp4" in u or "~mobile.mp4" in u), mp4s[0] if mp4s else None)
-        if not pick:
-            continue
-        out_path = f"{out_stem}.mp4"
-        if download_file(pick, out_path):
-            used_ids.add(nasa_id)
-            return out_path
-    return None
-
-
-def fetch_archive_video(query: str, out_stem: str, used_ids: set) -> str | None:
-    try:
-        q = f'({query}) AND mediatype:movies AND (collection:prelinger OR collection:nasa OR licenseurl:*publicdomain* OR licenseurl:*creativecommons*)'
-        r = requests.get(
-            "https://archive.org/advancedsearch.php",
-            headers={"User-Agent": USER_AGENT},
-            params={"q": q, "fl[]": "identifier", "rows": 6, "output": "json"},
-            timeout=25,
-        )
-        if r.status_code != 200:
-            return None
-    except requests.RequestException:
-        return None
-
-    for doc in r.json().get("response", {}).get("docs", []):
-        ident = doc.get("identifier")
-        if not ident or ident in used_ids:
-            continue
-        try:
-            meta = requests.get(
-                f"https://archive.org/metadata/{ident}/files",
-                headers={"User-Agent": USER_AGENT},
-                timeout=20,
-            ).json()
-        except Exception:
-            continue
-        for f in meta.get("result", []):
-            name = f.get("name", "")
-            size = int(f.get("size") or 0)
-            if not name.lower().endswith(".mp4") or not (200_000 <= size <= 35_000_000):
-                continue
-            url = f"https://archive.org/download/{ident}/{quote(name)}"
-            out_path = f"{out_stem}.mp4"
-            if download_file(url, out_path):
-                used_ids.add(ident)
+            if is_clip_youtube_safe(out_path, sample_count=5):
                 return out_path
+            Path(out_path).unlink(missing_ok=True)
     return None
 
 
 def fetch_broll_clip(query: str, fallbacks: list[str], out_stem: str, used_ids: set) -> str | None:
-    candidates = [query]
-    if " " in query.strip():
-        candidates.append(query.strip().split()[0])
+    candidates = []
+    if query and not UNSAFE_METADATA_PATTERN.search(query):
+        candidates.append(query.strip())
     candidates.extend(fallbacks)
 
     fetchers = [
-        ("Wikimedia", fetch_wikimedia_video),
         ("NASA", fetch_nasa_video),
-        ("Archive", fetch_archive_video),
+        ("Wikimedia", fetch_wikimedia_video),
     ]
     for q in candidates:
         for label, fn in fetchers:
             path = fn(q, out_stem, used_ids)
             if path:
-                print(f"  [{label}] {q} -> {path}")
+                print(f"  [{label} SAFE] {q} -> {path}")
                 return path
     return None
 
 
-def render_short(queries: list[str], fallbacks: list[str], audio_mp3: str, captions_srt: str, out_mp4: str) -> None:
-    total_dur = get_duration(audio_mp3) + 0.4
+def render_short(queries: list[str], fallbacks: list[str], audio_mp3: str, captions_ass: str, out_mp4: str) -> None:
+    total_dur = get_duration(audio_mp3) + 0.15
     used_ids = set()
 
-    search_list = (queries if queries else fallbacks)[:6]
+    search_list = (queries if queries else fallbacks)[:8]
     raw_clips = [fetch_broll_clip(q, fallbacks, f"raw_{i}", used_ids) for i, q in enumerate(search_list)]
     valid_clips = [c for c in raw_clips if c]
     if not valid_clips:
-        raise RuntimeError("No video clips downloaded — aborting instead of uploading a blank video.")
+        raise RuntimeError("No verified YouTube-safe video clips downloaded — aborting upload.")
 
-    # Smooth ~5-second pacing across 6 clips so viewers can easily watch and read
-    segment_count = max(6, len(search_list))
+    # ~3.5-second pattern-interrupt cuts across 8 segments for strong visual retention
+    segment_count = max(8, len(search_list))
     clip_dur = total_dur / segment_count
 
     norm_files = []
@@ -434,7 +645,12 @@ def render_short(queries: list[str], fallbacks: list[str], audio_mp3: str, capti
         else:
             input_args = ["-stream_loop", "-1", "-i", src, "-t", f"{clip_dur:.2f}"]
 
-        vf = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=contrast=1.05:saturation=1.12,fps=30,setsar=1"
+        if i % 2 == 1:
+            scale_expr = "scale=1188:2112:force_original_aspect_ratio=increase,crop=1080:1920"
+        else:
+            scale_expr = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"
+
+        vf = f"{scale_expr},eq=contrast=1.08:saturation=1.18:brightness=-0.03,vignette=PI/5,fps=30,setsar=1"
 
         subprocess.run([
             "ffmpeg", "-y", *input_args,
@@ -444,12 +660,6 @@ def render_short(queries: list[str], fallbacks: list[str], audio_mp3: str, capti
         ], check=True)
         norm_files.append(norm)
 
-    # Clean, high-contrast bold yellow captions sized to stay neatly inside the frame
-    style = (
-        "FontName=DejaVu Sans,FontSize=18,Bold=1,"
-        "PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,"
-        "BorderStyle=1,Outline=2.5,Shadow=1,Alignment=2,MarginV=85"
-    )
     inputs = []
     for f in norm_files:
         inputs.extend(["-i", f])
@@ -457,35 +667,55 @@ def render_short(queries: list[str], fallbacks: list[str], audio_mp3: str, capti
 
     audio_idx = len(norm_files)
     concat_inputs = "".join(f"[{i}:v]" for i in range(len(norm_files)))
-    filter_complex = (
-        f"{concat_inputs}concat=n={len(norm_files)}:v=1:a=0[vcat];"
-        f"[vcat]subtitles={captions_srt}:force_style='{style}'[vout]"
-    )
+    filter_parts = [
+        f"{concat_inputs}concat=n={len(norm_files)}:v=1:a=0[vcat]",
+        f"[vcat]ass={captions_ass}[vout]",
+    ]
+
+    # Optional: drop a copyright-free bgm.mp3 in your repo to auto-mix at 10% volume
+    bgm_path = Path("bgm.mp3")
+    if bgm_path.exists() and bgm_path.stat().st_size > 10_000:
+        bgm_idx = audio_idx + 1
+        inputs.extend(["-stream_loop", "-1", "-i", str(bgm_path)])
+        filter_parts.append(f"[{bgm_idx}:a]volume=0.10[bgm]")
+        filter_parts.append(f"[{audio_idx}:a][bgm]amix=inputs=2:duration=first:dropout_transition=1[aout]")
+        audio_map = "[aout]"
+    else:
+        audio_map = f"{audio_idx}:a:0"
 
     subprocess.run([
         "ffmpeg", "-y", *inputs,
-        "-filter_complex", filter_complex,
-        "-map", "[vout]", "-map", f"{audio_idx}:a:0",
+        "-filter_complex", ";".join(filter_parts),
+        "-map", "[vout]", "-map", audio_map,
         "-c:v", "libx264", "-preset", "fast", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k", "-shortest", out_mp4,
     ], check=True)
 
 
-def upload_youtube(video_path: str, meta: dict, category_id: str) -> str:
+def upload_youtube(video_path: str, meta: dict, cfg: dict, episode_num: int) -> str:
     creds = Credentials.from_authorized_user_file("token.json", SCOPES)
     if creds.expired and creds.refresh_token:
         creds.refresh(Request())
     youtube = build("youtube", "v3", credentials=creds)
 
+    series_tag = f"({cfg['series_name']} #{episode_num})"
+    base_title = meta["title"].strip()
+    full_title = f"{base_title} {series_tag}" if series_tag.lower() not in base_title.lower() else base_title
+
+    pinned_q = meta.get("pinned_comment", "").strip()
+    full_description = meta["description"].strip()
+    if pinned_q and pinned_q not in full_description:
+        full_description = f"{full_description}\n\n{pinned_q}"
+
     body = {
         "snippet": {
-            "title": meta["title"][:100],
-            "description": meta["description"],
+            "title": full_title[:100],
+            "description": full_description,
             "tags": meta.get("tags", []),
-            "categoryId": category_id,
+            "categoryId": cfg["category_id"],
         },
         "status": {
-            "privacyStatus": "public",
+            "privacyStatus": "unlisted",
             "selfDeclaredMadeForKids": False,
         },
     }
@@ -511,7 +741,7 @@ def upload_youtube(video_path: str, meta: dict, category_id: str) -> str:
 
 
 def cleanup_temp_files() -> None:
-    patterns = ["raw_*", "norm_*.mp4", "voice.mp3", "captions.srt", "output.mp4"]
+    patterns = ["raw_*", "norm_*.mp4", "safety_frame_*.jpg", "raw_voice.mp3", "voice.mp3", "captions.ass", "output.mp4"]
     for pat in patterns:
         for p in Path(".").glob(pat):
             p.unlink(missing_ok=True)
@@ -524,20 +754,32 @@ def main() -> None:
 
     cfg = CHANNEL_CONFIG[args.channel]
     try:
+        episode_num = get_episode_number(args.channel)
         topic = get_next_topic(args.channel, cfg)
-        print(f"[{args.channel}] Topic: {topic}")
+        print(f"[{args.channel}] {cfg['series_name']} #{episode_num} — Topic: {topic}")
 
-        meta = generate_script(topic, cfg)
-        print(f"[{args.channel}] Title: {meta['title']}")
+        meta = generate_script(topic, cfg, episode_num)
+        print(f"[{args.channel}] Title: {meta['title']} ({cfg['series_name']} #{episode_num})")
+        print(f"[{args.channel}] Hook Banner: {meta['hook_banner']}")
+        print(f"[{args.channel}] Ready-to-Pin Comment: {meta['pinned_comment']}")
 
         asyncio.run(make_voiceover(meta["script"], cfg, "voice.mp3"))
-        make_captions("voice.mp3", "captions.srt")
-        queries = meta.get("video_queries", [])[:6]
-        render_short(queries, cfg["fallback_queries"], "voice.mp3", "captions.srt", "output.mp4")
+        make_viral_captions(
+            "voice.mp3",
+            meta["hook_banner"],
+            cfg["brand_handle"],
+            episode_num,
+            "captions.ass",
+        )
+        queries = meta.get("video_queries", [])[:8]
+        render_short(queries, cfg["fallback_queries"], "voice.mp3", "captions.ass", "output.mp4")
 
-        video_id = upload_youtube("output.mp4", meta, cfg["category_id"])
-        consume_topic(args.channel, topic)
-        print(f"[{args.channel}] Auto-Published Public: https://youtube.com/shorts/{video_id}")
+        # Mandatory final YouTube Community Guidelines check BEFORE uploading
+        audit_final_video_safety("output.mp4", meta)
+
+        video_id = upload_youtube("output.mp4", meta, cfg, episode_num)
+        consume_topic(args.channel, topic, episode_num)
+        print(f"[{args.channel}] Uploaded Unlisted: https://youtube.com/shorts/{video_id}")
     finally:
         cleanup_temp_files()
 
