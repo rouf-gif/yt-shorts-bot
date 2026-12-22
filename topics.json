@@ -1,6 +1,5 @@
 {
   "science": [
-    "Your bones are secretly wet concrete trapped inside your meat suit.",
     "Earwax is just face grease that took a really wrong turn.",
     "Your toes are just confused fingers that gave up on grabbing things.",
     "Shivering is your skeleton aggressively vibrating to stay warm.",
@@ -38,7 +37,8 @@
       "Sneezing is literally your face trying to eject a demon.",
       "Your tongue has a custom shape that you never chose.",
       "Saliva is basically pre-chew lube for your gross sandwiches.",
-      "Yawning is contagious because your brain is a absolute copycat."
+      "Yawning is contagious because your brain is a absolute copycat.",
+      "Your bones are secretly wet concrete trapped inside your meat suit."
     ],
     "psychology": [
       "Why you rehearse phone calls like a terrified hostage negotiator.",
@@ -59,7 +59,7 @@
     ]
   },
   "episode_counts": {
-    "science": 9,
+    "science": 10,
     "tech": 8
   }
 }
