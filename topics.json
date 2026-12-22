@@ -21,7 +21,6 @@
     "Checking your locked front door three times because you blacked out."
   ],
   "tech": [
-    "Why clearing all your open apps actually ruins your battery.",
     "How autocorrect waits until you're serious to ruin your life.",
     "The secret tracking map showing everywhere you went today.",
     "Why your phone brightness betrays you in a dark room.",
@@ -55,10 +54,12 @@
       "The secret undo trick that saves your accidental angry texts.",
       "Why typing with two thumbs makes you look aggressively busy.",
       "How your camera roll secretly judges your 47 identical selfies.",
-      "The hidden battery drainer you're too lazy to turn off."
+      "The hidden battery drainer you're too lazy to turn off.",
+      "Why clearing all your open apps actually ruins your battery."
     ]
   },
   "episode_counts": {
-    "science": 8
+    "science": 8,
+    "tech": 8
   }
 }
