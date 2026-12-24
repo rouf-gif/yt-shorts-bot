@@ -1,6 +1,5 @@
 {
   "science": [
-    "Your toes are just confused fingers that gave up on grabbing things.",
     "Shivering is your skeleton aggressively vibrating to stay warm.",
     "Your hair keeps growing long after you stop caring about it.",
     "Hiccups are just your diaphragm having a tiny sudden panic attack.",
@@ -38,7 +37,8 @@
       "Saliva is basically pre-chew lube for your gross sandwiches.",
       "Yawning is contagious because your brain is a absolute copycat.",
       "Your bones are secretly wet concrete trapped inside your meat suit.",
-      "Earwax is just face grease that took a really wrong turn."
+      "Earwax is just face grease that took a really wrong turn.",
+      "Your toes are just confused fingers that gave up on grabbing things."
     ],
     "psychology": [
       "Why you rehearse phone calls like a terrified hostage negotiator.",
@@ -59,7 +59,7 @@
     ]
   },
   "episode_counts": {
-    "science": 11,
+    "science": 12,
     "tech": 8
   }
 }
