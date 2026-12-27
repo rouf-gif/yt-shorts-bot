@@ -101,6 +101,9 @@
     ],
     "pricetagroast": [
       "Why does a designer paperclip cost more than my groceries?"
+    ],
+    "iqtrapdoor": [
+      "What goes up when the rain comes down?"
     ]
   },
   "episode_counts": {
@@ -119,7 +122,8 @@
     "carthypnosis": 2,
     "sneakybillions": 2,
     "fumbled": 2,
-    "pricetagroast": 2
+    "pricetagroast": 2,
+    "iqtrapdoor": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
@@ -248,5 +252,21 @@
     "Why does a crystal paperweight cost more than my desk?",
     "This luxury baseball cap costs more than my winter coat.",
     "Paying airplane ticket prices for a fancy wooden spoon."
+  ],
+  "iqtrapdoor": [
+    "What has keys but can never open a door?",
+    "What has a face and two hands but no arms?",
+    "What gets wetter the more it dries?",
+    "What has to be broken before you can use it?",
+    "What goes all the way around the world while staying in the corner?",
+    "What has one eye but cannot see a thing?",
+    "What invention lets you look right through a solid wall?",
+    "What can fill an entire room without taking up any space?",
+    "What is full of holes but still holds a ton of water?",
+    "What begins with T, ends with T, and has T in it?",
+    "What month of the year has twenty-eight days in it?",
+    "What goes up and down without ever moving an inch?",
+    "What has a neck but absolutely no head at all?",
+    "What runs all around a backyard without ever moving?"
   ]
 }
