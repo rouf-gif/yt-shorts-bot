@@ -65,13 +65,17 @@
     ],
     "yelpaliens": [
       "Gravity here made my luggage weigh four billion pounds."
+    ],
+    "thalasso": [
+      "Why does deep sea water crush metal like soda cans?"
     ]
   },
   "episode_counts": {
     "science": 16,
     "tech": 9,
     "doomsday": 2,
-    "yelpaliens": 2
+    "yelpaliens": 2,
+    "thalasso": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
@@ -104,5 +108,21 @@
     "Tried to book a spa day in a storm twice the size of Earth.",
     "The atmosphere is so thick it feels like swimming through soup.",
     "Left my car outside for five minutes and it vaporized instantly."
+  ],
+  "thalasso": [
+    "How do abyss fish survive living in pitch black darkness?",
+    "Why are deep sea creatures built like angry squashed pillows?",
+    "How does water pressure turn styrofoam cups into tiny toys?",
+    "Why do deep sea animals look like grumpy cartoon villains?",
+    "How do giant tube worms survive boiling hot underwater volcanoes?",
+    "Why do deep ocean fish glow in the dark for no reason?",
+    "How do weird transparent fish swim around without crashing?",
+    "Why is the deep ocean basically a giant spooky haunted house?",
+    "How do deep sea crabs survive living in total chaos?",
+    "Why do deep ocean creatures look like melted silly putty?",
+    "How do anglerfish trick everyone with a tiny glowing stick?",
+    "Why does the deep ocean floor look like an alien planet?",
+    "How do blob fish manage to look so endlessly disappointed?",
+    "Why are deep sea squids throwing glowing slime at everyone?"
   ]
 }
