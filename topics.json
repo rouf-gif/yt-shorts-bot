@@ -77,6 +77,9 @@
     ],
     "nottodayscammer": [
       "The latest calendar phishing scam is booking fake meetings directly into your schedule!"
+    ],
+    "timewarp": [
+      "Rookie's first day of digging unearths an ancient Roman relic"
     ]
   },
   "episode_counts": {
@@ -87,7 +90,8 @@
     "thalasso": 2,
     "skybroke": 2,
     "botjob": 2,
-    "nottodayscammer": 2
+    "nottodayscammer": 2,
+    "timewarp": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
