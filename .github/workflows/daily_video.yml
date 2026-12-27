@@ -2,21 +2,44 @@ name: Daily YouTube Shorts Bot
 
 on:
   schedule:
-    - cron: '30 8 * * *' # Daily at 08:30 UTC (2:00 PM IST)
+    - cron: '13 8 * * *' # Daily at 08:13 UTC (1:43 PM IST)
   workflow_dispatch:
     inputs:
       channel:
-        description: 'Channel to test manually'
+        description: 'Channel to run manually'
         required: true
-        default: 'science'
+        default: 'all'
         type: choice
         options:
+          - all
           - science
-          - psychology
           - tech
+          - doomsday
+          - yelpaliens
+          - thalasso
+          - skybroke
+          - secrettap
+          - botjob
+          - nottodayscammer
+          - timewarp
+          - mapglitch
+          - oopsinvent
+          - illegalwhy
+          - carthypnosis
+          - sneakybillions
+          - fumbled
+          - pricetagroast
+          - iqtrapdoor
+          - brainmeltmath
+          - liesbelieved
+          - viralalarm
 
 permissions:
   contents: write
+
+concurrency:
+  group: yt-shorts-bot
+  cancel-in-progress: false
 
 jobs:
   build-and-upload:
@@ -25,51 +48,77 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        channel: ["science", "psychology", "tech"]
+        channel: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.channel != 'all') && format('["{0}"]', inputs.channel) || '["science", "tech", "doomsday", "yelpaliens", "thalasso", "skybroke", "secrettap", "botjob", "nottodayscammer", "timewarp", "mapglitch", "oopsinvent", "illegalwhy", "carthypnosis", "sneakybillions", "fumbled", "pricetagroast", "iqtrapdoor", "brainmeltmath", "liesbelieved", "viralalarm"]') }}
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: 'pip'
 
+      - name: Check and restore YouTube OAuth token
+        id: auth
+        env:
+          CHANNEL: ${{ matrix.channel }}
+          YT_TOKEN_SCIENCE_B64: ${{ secrets.YT_TOKEN_SCIENCE_B64 }}
+          YT_TOKEN_TECH_B64: ${{ secrets.YT_TOKEN_TECH_B64 }}
+          YT_TOKEN_DOOMSDAY_B64: ${{ secrets.YT_TOKEN_DOOMSDAY_B64 }}
+          YT_TOKEN_YELPALIENS_B64: ${{ secrets.YT_TOKEN_YELPALIENS_B64 }}
+          YT_TOKEN_THALASSO_B64: ${{ secrets.YT_TOKEN_THALASSO_B64 }}
+          YT_TOKEN_SKYBROKE_B64: ${{ secrets.YT_TOKEN_SKYBROKE_B64 }}
+          YT_TOKEN_SECRETTAP_B64: ${{ secrets.YT_TOKEN_SECRETTAP_B64 }}
+          YT_TOKEN_BOTJOB_B64: ${{ secrets.YT_TOKEN_BOTJOB_B64 }}
+          YT_TOKEN_NOTTODAYSCAMMER_B64: ${{ secrets.YT_TOKEN_NOTTODAYSCAMMER_B64 }}
+          YT_TOKEN_TIMEWARP_B64: ${{ secrets.YT_TOKEN_TIMEWARP_B64 }}
+          YT_TOKEN_MAPGLITCH_B64: ${{ secrets.YT_TOKEN_MAPGLITCH_B64 }}
+          YT_TOKEN_OOPSINVENT_B64: ${{ secrets.YT_TOKEN_OOPSINVENT_B64 }}
+          YT_TOKEN_ILLEGALWHY_B64: ${{ secrets.YT_TOKEN_ILLEGALWHY_B64 }}
+          YT_TOKEN_CARTHYPNOSIS_B64: ${{ secrets.YT_TOKEN_CARTHYPNOSIS_B64 }}
+          YT_TOKEN_SNEAKYBILLIONS_B64: ${{ secrets.YT_TOKEN_SNEAKYBILLIONS_B64 }}
+          YT_TOKEN_FUMBLED_B64: ${{ secrets.YT_TOKEN_FUMBLED_B64 }}
+          YT_TOKEN_PRICETAGROAST_B64: ${{ secrets.YT_TOKEN_PRICETAGROAST_B64 }}
+          YT_TOKEN_IQTRAPDOOR_B64: ${{ secrets.YT_TOKEN_IQTRAPDOOR_B64 }}
+          YT_TOKEN_BRAINMELTMATH_B64: ${{ secrets.YT_TOKEN_BRAINMELTMATH_B64 }}
+          YT_TOKEN_LIESBELIEVED_B64: ${{ secrets.YT_TOKEN_LIESBELIEVED_B64 }}
+          YT_TOKEN_VIRALALARM_B64: ${{ secrets.YT_TOKEN_VIRALALARM_B64 }}
+        run: |
+          VAR_NAME="YT_TOKEN_${CHANNEL^^}_B64"
+          if [ -z "${!VAR_NAME}" ]; then
+            echo "Skipping $CHANNEL ($VAR_NAME not added in GitHub Secrets yet)"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "${!VAR_NAME}" | base64 -d > token.json
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
       - name: Install FFmpeg, fonts, and Python packages
+        if: steps.auth.outputs.enabled == 'true'
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
           pip install --upgrade -r requirements.txt
 
-      - name: Restore YouTube OAuth token
+      - name: Generate and publish Short
+        if: steps.auth.outputs.enabled == 'true'
         env:
-          CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || matrix.channel }}
-          YT_TOKEN_SCIENCE_B64: ${{ secrets.YT_TOKEN_SCIENCE_B64 }}
-          YT_TOKEN_PSYCHOLOGY_B64: ${{ secrets.YT_TOKEN_PSYCHOLOGY_B64 }}
-          YT_TOKEN_TECH_B64: ${{ secrets.YT_TOKEN_TECH_B64 }}
-        run: |
-          VAR_NAME="YT_TOKEN_${CHANNEL^^}_B64"
-          if [ -z "${!VAR_NAME}" ]; then
-            echo "Missing GitHub Secret: $VAR_NAME"
-            exit 1
-          fi
-          echo "${!VAR_NAME}" | base64 -d > token.json
-
-      - name: Generate and upload Short
-        env:
-          CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || matrix.channel }}
+          CHANNEL: ${{ matrix.channel }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python main.py --channel "$CHANNEL"
 
       - name: Update topic queue
+        if: steps.auth.outputs.enabled == 'true'
         env:
-          CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || matrix.channel }}
+          CHANNEL: ${{ matrix.channel }}
         run: |
-          rm -f token.json *.mp4 *.mp3 *.srt *.webm *.ogv *.jpg *.png *.webp concat.txt
+          rm -f token.json *.mp4 *.mp3 *.srt *.ass *.webm *.ogv *.jpg *.png *.webp concat.txt
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add topics.json
           if ! git diff --staged --quiet; then
-            git commit -m "chore($CHANNEL): uploaded daily Short"
-            git pull --rebase
-            git push
+            git commit -m "chore($CHANNEL): auto-uploaded daily Short"
+            git pull --rebase origin main
+            git push origin main
           fi
