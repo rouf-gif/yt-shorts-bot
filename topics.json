@@ -107,6 +107,9 @@
     ],
     "brainmeltmath": [
       "Why sharing your birthday with a stranger is guaranteed."
+    ],
+    "liesbelieved": [
+      "Does dropping food on the floor really give it five safe seconds?"
     ]
   },
   "episode_counts": {
@@ -127,7 +130,8 @@
     "fumbled": 2,
     "pricetagroast": 2,
     "iqtrapdoor": 2,
-    "brainmeltmath": 2
+    "brainmeltmath": 2,
+    "liesbelieved": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
@@ -288,5 +292,21 @@
     "Why your coin flip streak is mathematically out to get you.",
     "Why folding a piece of paper reaches the moon.",
     "Why winning a raffle twice is actually bound to happen."
+  ],
+  "liesbelieved": [
+    "Can swallowing gum actually stay in your stomach for seven years?",
+    "Does cracking your knuckles really give you arthritis later in life?",
+    "Does reading in the dark actually ruin your eyesight forever?",
+    "Do goldfish really have a memory span of only three seconds?",
+    "Does sitting too close to the television actually destroy your vision?",
+    "Does eating bread crusts really make your hair grow curly?",
+    "Does swimming right after eating actually cause dangerous muscle cramps?",
+    "Does outer space actually have no gravity at all?",
+    "Do carrots actually give you night vision like superheroes?",
+    "Does hair and fingernails actually keep growing after people pass away?",
+    "Does electricity actually travel instantly through household wires?",
+    "Do bulls actually get angry specifically when they see red capes?",
+    "Do ostriches actually hide their heads in the sand when scared?",
+    "Does cold weather actually give you a common cold virus?"
   ]
 }
