@@ -59,10 +59,30 @@
       "The hidden battery drainer you're too lazy to turn off.",
       "Why clearing all your open apps actually ruins your battery.",
       "AI solved a massive math mystery, but humans are totally lost."
+    ],
+    "doomsday": [
+      "What if your entire living room suddenly turned into sticky peanut butter?"
     ]
   },
   "episode_counts": {
     "science": 16,
-    "tech": 9
-  }
+    "tech": 9,
+    "doomsday": 2
+  },
+  "doomsday": [
+    "What if gravity stopped working every time you tried to take a nap?",
+    "What if earth's oceans were replaced entirely by warm sparkling soda?",
+    "What if every smartphone battery suddenly lasted for only three seconds?",
+    "What if clouds were made of giant floating balls of cotton candy?",
+    "What if the moon turned into a giant glowing cheese wheel tonight?",
+    "What if all the traffic lights stayed red for an entire year?",
+    "What if your household vacuum cleaner suddenly gained super-speed powers?",
+    "What if rain fell upward instead of downward onto your head?",
+    "What if every piece of broccoli you touched turned into chocolate?",
+    "What if earth spun backward and made every Monday repeat twice?",
+    "What if wind blew so hard your house decided to commute?",
+    "What if sidewalk cracks instantly teleported you to the grocery store?",
+    "What if your pet cat suddenly grew to the size of a school bus?",
+    "What if all household doors shrank down to the size of coins?"
+  ]
 }
