@@ -68,6 +68,9 @@
     ],
     "thalasso": [
       "Why does deep sea water crush metal like soda cans?"
+    ],
+    "skybroke": [
+      "Why a Rare Cannibal Solar Storm Is Chasing the Northern Lights South!"
     ]
   },
   "episode_counts": {
@@ -75,7 +78,8 @@
     "tech": 9,
     "doomsday": 2,
     "yelpaliens": 2,
-    "thalasso": 2
+    "thalasso": 2,
+    "skybroke": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
