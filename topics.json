@@ -110,6 +110,9 @@
     ],
     "liesbelieved": [
       "Does dropping food on the floor really give it five safe seconds?"
+    ],
+    "viralalarm": [
+      "Why combining every free streaming app actually lets you cancel Netflix"
     ]
   },
   "episode_counts": {
@@ -131,7 +134,8 @@
     "pricetagroast": 2,
     "iqtrapdoor": 2,
     "brainmeltmath": 2,
-    "liesbelieved": 2
+    "liesbelieved": 2,
+    "viralalarm": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
