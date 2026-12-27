@@ -95,6 +95,9 @@
     ],
     "sneakybillions": [
       "How Lab-Grown Diamonds Destroyed the Diamond Monopoly Without Breaking a Sweat"
+    ],
+    "fumbled": [
+      "Blockbuster laughed right out of buying tiny little Netflix."
     ]
   },
   "episode_counts": {
@@ -111,7 +114,8 @@
     "oopsinvent": 2,
     "illegalwhy": 2,
     "carthypnosis": 2,
-    "sneakybillions": 2
+    "sneakybillions": 2,
+    "fumbled": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
@@ -208,5 +212,21 @@
     "Driving a dirty car can get you fined in Russia.",
     "You cannot eat ice cream on benches in certain parts of France.",
     "Throwing a frisbee at a lifeguard is illegal in California."
+  ],
+  "fumbled": [
+    "Toys R Us handed their online sales to Amazon for free.",
+    "A bookstore owner rejected selling books on the brand-new internet.",
+    "Decca Records turned down the Beatles because guitar bands were finished.",
+    "Yahoo said no to buying Google for pocket change.",
+    "NASA threw away the original moon landing video tapes by accident.",
+    "Western Union refused to buy Alexander Graham Bell's silly talking toy.",
+    "The guy who invented the Segway promised it would replace cities.",
+    "A famous movie studio passed on Star Wars for toy rights instead.",
+    "Coca Cola changed their secret recipe and panicked the entire planet.",
+    "Fox traded the rights to Star Wars merchandise for a tiny fee.",
+    "ExxonMobil laughed off buying a tiny electric car startup called Tesla.",
+    "A watch company invented digital watches and then hid them in a drawer.",
+    "Kodak invented the digital camera and then tried to ban it.",
+    "Nintendo partnered with Sony to make a console and got publicly dumped."
   ]
 }
