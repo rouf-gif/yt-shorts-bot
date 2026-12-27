@@ -115,7 +115,8 @@
       "Toys R Us handed their online sales to Amazon for free."
     ],
     "pricetagroast": [
-      "Why does a designer paperclip cost more than my groceries?"
+      "Why does a designer paperclip cost more than my groceries?",
+      "This plain white t-shirt costs as much as a bicycle."
     ],
     "iqtrapdoor": [
       "What goes up when the rain comes down?"
@@ -150,7 +151,7 @@
     "carthypnosis": 3,
     "sneakybillions": 3,
     "fumbled": 3,
-    "pricetagroast": 2,
+    "pricetagroast": 3,
     "iqtrapdoor": 2,
     "brainmeltmath": 2,
     "liesbelieved": 2,
@@ -264,7 +265,6 @@
     "Nintendo partnered with Sony to make a console and got publicly dumped."
   ],
   "pricetagroast": [
-    "This plain white t-shirt costs as much as a bicycle.",
     "Paying sports car prices for a tiny plastic brick.",
     "Why does designer bottled water cost more than gasoline?",
     "This tiny leather pouch costs more than my couch.",
