@@ -62,12 +62,16 @@
     ],
     "doomsday": [
       "What if your entire living room suddenly turned into sticky peanut butter?"
+    ],
+    "yelpaliens": [
+      "Gravity here made my luggage weigh four billion pounds."
     ]
   },
   "episode_counts": {
     "science": 16,
     "tech": 9,
-    "doomsday": 2
+    "doomsday": 2,
+    "yelpaliens": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
@@ -84,5 +88,21 @@
     "What if sidewalk cracks instantly teleported you to the grocery store?",
     "What if your pet cat suddenly grew to the size of a school bus?",
     "What if all household doors shrank down to the size of coins?"
+  ],
+  "yelpaliens": [
+    "The resort pool was actually molten lava. Zero stars.",
+    "Complained about the freezing weather, and it started raining glass.",
+    "Sunburned in two seconds flat because there are three suns.",
+    "Flew across the galaxy just to get eaten by a diamond hurricane.",
+    "The hotel Wi-Fi is great, but the air is pure poison.",
+    "Attempted a morning jog and instantly shattered my knees from gravity.",
+    "Checked into a nice cave, but the walls are on fire.",
+    "Requested a room with a view, got pelted by liquid iron.",
+    "The local wind speed is seven times the speed of sound.",
+    "Paid for an all-inclusive tropical resort and found only boiling slush.",
+    "Felt extremely homesick while drowning in a global methane ocean.",
+    "Tried to book a spa day in a storm twice the size of Earth.",
+    "The atmosphere is so thick it feels like swimming through soup.",
+    "Left my car outside for five minutes and it vaporized instantly."
   ]
 }
