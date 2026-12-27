@@ -104,6 +104,9 @@
     ],
     "iqtrapdoor": [
       "What goes up when the rain comes down?"
+    ],
+    "brainmeltmath": [
+      "Why sharing your birthday with a stranger is guaranteed."
     ]
   },
   "episode_counts": {
@@ -123,7 +126,8 @@
     "sneakybillions": 2,
     "fumbled": 2,
     "pricetagroast": 2,
-    "iqtrapdoor": 2
+    "iqtrapdoor": 2,
+    "brainmeltmath": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
@@ -268,5 +272,21 @@
     "What goes up and down without ever moving an inch?",
     "What has a neck but absolutely no head at all?",
     "What runs all around a backyard without ever moving?"
+  ],
+  "brainmeltmath": [
+    "Your GPS is lying about the fastest route home.",
+    "Why shuffling a deck creates a completely new universe.",
+    "Why flipping a coin five times ruins your intuition.",
+    "Why the door you pick actually changes your odds.",
+    "Why buying more lottery tickets guarantees you lose smarter.",
+    "Why splitting the bill makes your meal taste more expensive.",
+    "Why your favorite playlist always repeats the same artist.",
+    "Why averaging your driving speed is a mathematical trap.",
+    "Why picking the shortest grocery line makes you wait longer.",
+    "Why guessing on a multiple choice test helps your score.",
+    "Why cutting a pizza in half doubles your crust panic.",
+    "Why your coin flip streak is mathematically out to get you.",
+    "Why folding a piece of paper reaches the moon.",
+    "Why winning a raffle twice is actually bound to happen."
   ]
 }
