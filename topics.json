@@ -59,7 +59,8 @@
       "How your camera roll secretly judges your 47 identical selfies.",
       "The hidden battery drainer you're too lazy to turn off.",
       "Why clearing all your open apps actually ruins your battery.",
-      "AI solved a massive math mystery, but humans are totally lost."
+      "AI solved a massive math mystery, but humans are totally lost.",
+      "Microsoft is letting AI completely rewrite Windows 11 apps using Claude!"
     ],
     "doomsday": [
       "What if your entire living room suddenly turned into sticky peanut butter?"
@@ -121,7 +122,7 @@
   },
   "episode_counts": {
     "science": 17,
-    "tech": 9,
+    "tech": 10,
     "doomsday": 2,
     "yelpaliens": 2,
     "thalasso": 2,
