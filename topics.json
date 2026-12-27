@@ -86,6 +86,9 @@
     ],
     "oopsinvent": [
       "A dropped plate shattered into the world's most famous safety glass."
+    ],
+    "illegalwhy": [
+      "It is illegal to tickle a woman in Virginia."
     ]
   },
   "episode_counts": {
@@ -99,7 +102,8 @@
     "nottodayscammer": 2,
     "timewarp": 2,
     "mapglitch": 2,
-    "oopsinvent": 2
+    "oopsinvent": 2,
+    "illegalwhy": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
@@ -180,5 +184,21 @@
     "A burned piece of toast in a toaster invented crispy breakfast cereal flakes.",
     "A spilled cup of hot tea in a yard invented instant iced tea.",
     "A messy spoonful of melted sugar invented the marshmallow treat."
+  ],
+  "illegalwhy": [
+    "You cannot wear high heels while hiking in Switzerland.",
+    "Singing loudly after 10 PM is banned in Nebraska.",
+    "It is illegal to fish while riding a camel in Idaho.",
+    "Building sandcastles on certain beaches is illegal in Italy.",
+    "You cannot feed pigeons in Venice without a permit.",
+    "Wearing a fake mustache in church is banned in Alabama.",
+    "It is illegal to walk your dog on a leash in a store.",
+    "Sleeping in a cheese factory is completely illegal in South Dakota.",
+    "You cannot frown at a police officer in Milan.",
+    "Holding salmon suspiciously in public is illegal in the UK.",
+    "It is illegal to whistle underwater in West Virginia.",
+    "Driving a dirty car can get you fined in Russia.",
+    "You cannot eat ice cream on benches in certain parts of France.",
+    "Throwing a frisbee at a lifeguard is illegal in California."
   ]
 }
