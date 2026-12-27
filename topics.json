@@ -83,6 +83,9 @@
     ],
     "mapglitch": [
       "Who left this tiny country trapped completely inside Italy?"
+    ],
+    "oopsinvent": [
+      "A dropped plate shattered into the world's most famous safety glass."
     ]
   },
   "episode_counts": {
@@ -95,7 +98,8 @@
     "botjob": 2,
     "nottodayscammer": 2,
     "timewarp": 2,
-    "mapglitch": 2
+    "mapglitch": 2,
+    "oopsinvent": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
@@ -160,5 +164,21 @@
     "Why does this tiny rock in the ocean have three flags?",
     "This confusing mountain ridge ruins every GPS in the valley.",
     "How did this backyard end up in a totally different country?"
+  ],
+  "oopsinvent": [
+    "A sticky grape juice spill accidentally revolutionized how we listen to music.",
+    "A forgotten pot of boiling candy suddenly invented crunchy peanut brittle.",
+    "An overheated plastic block in a lab accidentally created silly putty.",
+    "A messy glue experiment gone wrong accidentally invented post-it notes.",
+    "A spilled bucket of leftover paint accidentally created spray paint.",
+    "A lazy inventor dropping a bowl of dough invented potato chips.",
+    "A spilled glass of soda on a floor accidentally invented duct tape.",
+    "A frozen cup of soda on a porch invented the popsicle.",
+    "A melted chocolate bar in a pocket accidentally invented microwave ovens.",
+    "A dropped rubber ball in a factory accidentally invented bouncy rubber.",
+    "A messy kitchen mistake while baking cookies accidentally invented chocolate chips.",
+    "A burned piece of toast in a toaster invented crispy breakfast cereal flakes.",
+    "A spilled cup of hot tea in a yard invented instant iced tea.",
+    "A messy spoonful of melted sugar invented the marshmallow treat."
   ]
 }
