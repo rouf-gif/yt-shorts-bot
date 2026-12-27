@@ -63,7 +63,8 @@
       "Microsoft is letting AI completely rewrite Windows 11 apps using Claude!"
     ],
     "doomsday": [
-      "What if your entire living room suddenly turned into sticky peanut butter?"
+      "What if your entire living room suddenly turned into sticky peanut butter?",
+      "What if gravity stopped working every time you tried to take a nap?"
     ],
     "yelpaliens": [
       "Gravity here made my luggage weigh four billion pounds."
@@ -123,7 +124,7 @@
   "episode_counts": {
     "science": 17,
     "tech": 10,
-    "doomsday": 2,
+    "doomsday": 3,
     "yelpaliens": 2,
     "thalasso": 2,
     "skybroke": 2,
@@ -144,7 +145,6 @@
     "secrettap": 2
   },
   "doomsday": [
-    "What if gravity stopped working every time you tried to take a nap?",
     "What if earth's oceans were replaced entirely by warm sparkling soda?",
     "What if every smartphone battery suddenly lasted for only three seconds?",
     "What if clouds were made of giant floating balls of cotton candy?",
