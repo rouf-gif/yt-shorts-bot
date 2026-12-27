@@ -80,6 +80,9 @@
     ],
     "timewarp": [
       "Rookie's first day of digging unearths an ancient Roman relic"
+    ],
+    "mapglitch": [
+      "Who left this tiny country trapped completely inside Italy?"
     ]
   },
   "episode_counts": {
@@ -91,7 +94,8 @@
     "skybroke": 2,
     "botjob": 2,
     "nottodayscammer": 2,
-    "timewarp": 2
+    "timewarp": 2,
+    "mapglitch": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
@@ -140,5 +144,21 @@
     "Why does the deep ocean floor look like an alien planet?",
     "How do blob fish manage to look so endlessly disappointed?",
     "Why are deep sea squids throwing glowing slime at everyone?"
+  ],
+  "mapglitch": [
+    "Why does one street in two countries have different bedtimes?",
+    "Whoever drew this border must have been playing mini-golf.",
+    "This random bridge is the only thing stopping international chaos.",
+    "How did a tiny river island change ownership twice a year?",
+    "This bizarre border fence cuts right through a local cafe.",
+    "Why does this lonely island have a timezone from yesterday?",
+    "Whoever designed this shape was definitely playing tic-tac-toe.",
+    "This accidental country exists purely because of a royal typo.",
+    "Why can you walk across four countries in under ten minutes?",
+    "This weird lake border makes fishing an extreme sport.",
+    "Whoever mapped this peninsula clearly forgot to check the compass.",
+    "Why does this tiny rock in the ocean have three flags?",
+    "This confusing mountain ridge ruins every GPS in the valley.",
+    "How did this backyard end up in a totally different country?"
   ]
 }
