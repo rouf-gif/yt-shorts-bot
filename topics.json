@@ -74,6 +74,9 @@
     ],
     "botjob": [
       "Shenzhen's AI tennis robots are serving up mind-blowing rallies!"
+    ],
+    "nottodayscammer": [
+      "The latest calendar phishing scam is booking fake meetings directly into your schedule!"
     ]
   },
   "episode_counts": {
@@ -83,7 +86,8 @@
     "yelpaliens": 2,
     "thalasso": 2,
     "skybroke": 2,
-    "botjob": 2
+    "botjob": 2,
+    "nottodayscammer": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
