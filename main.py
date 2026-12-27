@@ -1,11 +1,13 @@
 import argparse
 import asyncio
+import html
 import json
 import os
 import re
 import shutil
 import subprocess
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import edge_tts
@@ -36,40 +38,50 @@ UNSAFE_METADATA_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# Filter out tragedies, crime, war, or politics from live trend feeds before scripting comedy
+UNSAFE_TREND_PATTERN = re.compile(
+    r"\b("
+    r"murder|killed|killing|dead|death|died|shooting|shooter|massacre|terror\w*|bomb\w*|"
+    r"war|invasion|airstrike|missile|earthquake|tsunami|crash|disaster|casualt\w*|victim\w*|"
+    r"rape|assault|abuse|arrest\w*|prison|murderer|traffick\w*|overdose|cancer|disease|"
+    r"election|trump|biden|parliament|senate|congress|protest|riot|scandal|lawsuit"
+    r")\b",
+    re.IGNORECASE,
+)
+
 CHANNEL_CONFIG = {
     "science": {
         "brand_handle": "@CurioLab",
         "series_name": "Weird Science",
-        "niche": "mind-blowing, hilarious, 100% family-friendly everyday science facts",
-        "roast_angle": "playfully roast how ridiculous everyday nature, space, and physics are using super simple analogies",
+        "niche": "mind-blowing, hilarious, 100% family-friendly science, space, and nature discoveries",
+        "roast_angle": "playfully roast how ridiculous nature, space, and physics are using super simple analogies",
         "voice": "en-US-ChristopherNeural",
         "rate": "+7%",
         "pitch": "+0Hz",
         "category_id": "28",
+        "trend_feeds": [
+            "https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=en-US&gl=US&ceid=US:en",
+            "https://trends.google.com/trending/rss?geo=US",
+        ],
         "fallback_queries": ["earth from space", "solar flare", "mars rover", "aurora borealis", "ocean waves", "lightning storm"],
-    },
-    "psychology": {
-        "brand_handle": "@MindCue",
-        "series_name": "Brain Glitch",
-        "niche": "hyper-relatable, hilarious, 100% family-friendly human brain glitches and everyday habits",
-        "roast_angle": "playfully expose relatable everyday habits like overthinking, awkward silence, and procrastination so viewers laugh and comment",
-        "voice": "en-US-AriaNeural",
-        "rate": "+7%",
-        "pitch": "+0Hz",
-        "category_id": "27",
-        "fallback_queries": ["city lights night", "clouds timelapse", "clock gears", "earth timelapse", "aurora borealis", "city traffic"],
     },
     "tech": {
         "brand_handle": "@CircuitPulse",
         "series_name": "Tech Secret",
-        "niche": "jaw-dropping, hilarious, 100% family-friendly secrets behind everyday phones, apps, and machines",
-        "roast_angle": "playfully roast our everyday phone habits and sneaky shortcuts built into modern gadgets using plain English",
+        "niche": "jaw-dropping, hilarious, 100% family-friendly AI, gadget, app, and engineering breakthroughs",
+        "roast_angle": "playfully roast our everyday phone habits and wild engineering tricks hidden in modern tech using plain English",
         "voice": "en-US-AndrewNeural",
         "rate": "+7%",
         "pitch": "+0Hz",
         "category_id": "28",
+        "trend_feeds": [
+            "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-US&gl=US&ceid=US:en",
+            "https://trends.google.com/trending/rss?geo=US",
+        ],
         "fallback_queries": ["rocket launch", "satellite orbit", "mars rover", "space station", "computer circuit", "earth from space"],
     },
+    # To add a new channel later, duplicate one block above with a new key (e.g. "space" or "history"),
+    # add its YT_TOKEN_<NAME>_B64 secret in GitHub, and add the key to .github/workflows/daily_video.yml.
 }
 
 
@@ -95,7 +107,7 @@ def call_gemini_json(prompt: str, required_keys: list[str]) -> dict:
                     config=types.GenerateContentConfig(response_mime_type="application/json"),
                 )
                 data = parse_json_response(resp.text)
-                missing = [k for k in required_keys if not data.get(k)]
+                missing = [k for k in required_keys if k not in data or data.get(k) in (None, "", [])]
                 if missing:
                     raise ValueError(f"Missing required keys: {missing}")
                 return data
@@ -108,6 +120,89 @@ def call_gemini_json(prompt: str, required_keys: list[str]) -> dict:
                     time.sleep(wait)
         print(f"[Gemini] Switching to fallback model after {model_id} failed...")
     raise RuntimeError(f"All Gemini models failed after retries: {last_err}")
+
+
+def clean_html_text(raw: str) -> str:
+    text = html.unescape(raw or "")
+    text = re.sub(r"<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def fetch_live_trend_candidates(feed_urls: list[str], limit: int = 24) -> list[str]:
+    candidates = []
+    seen = set()
+    for url in feed_urls:
+        try:
+            r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=20)
+            if r.status_code != 200:
+                continue
+            root = ET.fromstring(r.content)
+        except Exception as e:
+            print(f"[Trends] Could not fetch {url}: {e}")
+            continue
+
+        for item in root.findall(".//item"):
+            title = clean_html_text(item.findtext("title") or "")
+            if not title:
+                continue
+            extra_bits = []
+            for child in item.iter():
+                tag = child.tag.lower()
+                if tag.endswith("approx_traffic") and child.text:
+                    extra_bits.append(f"Search Volume: {child.text.strip()}")
+                elif tag.endswith("news_item_title") and child.text:
+                    extra_bits.append(clean_html_text(child.text))
+            desc = clean_html_text(item.findtext("description") or "")
+            if desc and desc.lower() not in title.lower():
+                extra_bits.append(desc[:180])
+
+            entry = f"{title} — {' | '.join(extra_bits[:2])}" if extra_bits else title
+            if UNSAFE_METADATA_PATTERN.search(entry) or UNSAFE_TREND_PATTERN.search(entry):
+                continue
+            key = title.lower()
+            if key not in seen:
+                seen.add(key)
+                candidates.append(entry[:260])
+            if len(candidates) >= limit:
+                return candidates
+    return candidates
+
+
+def pick_live_trend_topic(channel: str, cfg: dict, used_topics: list[str]) -> tuple[str | None, str]:
+    feeds = cfg.get("trend_feeds") or []
+    if not feeds:
+        return None, ""
+    candidates = fetch_live_trend_candidates(feeds)
+    if not candidates:
+        return None, ""
+
+    headlines_blob = "\n".join(f"{i + 1}. {c}" for i, c in enumerate(candidates))
+    avoid_list = "\n".join(f"- {t}" for t in used_topics[-60:]) if used_topics else "None yet"
+
+    prompt = f"""
+    You are a viral YouTube Shorts producer for {cfg["brand_handle"]} ({cfg["niche"]}).
+    Review today's live trending topics and news headlines below:
+    {headlines_blob}
+
+    Already covered (do NOT repeat):
+    {avoid_list}
+
+    Task:
+    - Pick the SINGLE best, genuinely relevant headline that fits {cfg["niche"]}, is 100% G/PG family-safe (no tragedies, politics, crime, medical/body topics, or celebrity drama), and can be turned into a hilarious, crystal-clear 30-second Short with massive viral appeal.
+    - If NONE of the headlines clearly fit this niche safely, set "found": false.
+
+    Return ONLY valid JSON:
+    - "found": true or false
+    - "topic": punchy curiosity-gap episode angle under 14 words based strictly on the chosen headline (or "none" if found is false)
+    - "trend_context": 2 short factual sentences summarizing ONLY what the headline states so the script stays accurate (or "none" if found is false)
+    """
+    try:
+        res = call_gemini_json(prompt, ["topic", "trend_context"])
+        if res.get("found") is True and res.get("topic", "").lower() != "none":
+            return res["topic"].strip(), res["trend_context"].strip()
+    except Exception as e:
+        print(f"[Trends] Trend selection skipped, falling back to evergreen queue: {e}")
+    return None, ""
 
 
 def extract_sample_frames(video_path: str, timestamps: list[float]) -> list[bytes]:
@@ -180,7 +275,6 @@ def check_youtube_policy_safety(frames: list[bytes], text_context: str = "") -> 
                 print(f"[SafetyGate] {model_id} attempt {attempt}/2 error: {e}")
                 if attempt < 2:
                     time.sleep(8)
-    # Fail closed: never allow an unverified video onto YouTube
     return False, "Safety check could not be completed (failing closed)"
 
 
@@ -235,14 +329,13 @@ def get_episode_number(channel: str) -> int:
 def refill_topics(channel: str, cfg: dict, used_topics: list[str]) -> list[str]:
     avoid_list = "\n".join(f"- {t}" for t in used_topics[-60:]) if used_topics else "None yet"
     prompt = f"""
-    Generate 15 binge-worthy, hilarious, mass-appeal, 100% YouTube-safe Shorts episode ideas for the recurring series "{cfg["series_name"]}" ({cfg["niche"]}).
+    Generate 15 binge-worthy, hilarious, mass-appeal, 100% YouTube-safe Shorts episode ideas for "{cfg["series_name"]}" ({cfg["niche"]}).
     Comedy style: {cfg["roast_angle"]}.
 
-    SUBSCRIBER-GROWTH & SAFETY RULES:
-    - Broad mass appeal: pick relatable everyday topics that millions of viewers immediately connect with (daily habits, phones, sleep, memory, money, time, space, weather, food).
-    - High "binge factor": every idea should feel like an episode in a hilarious signature series viewers want to subscribe to and binge.
-    - Strictly G/PG and Advertiser-Friendly: NO sexual, romantic, anatomical, medical, body-part, violence, self-harm, drug, or controversial topics.
-    - Instantly understandable in 2 seconds. Zero obscure trivia or jargon.
+    RULES:
+    - Broad mass appeal: everyday topics millions instantly relate to (phones, AI, space, weather, physics, gadgets, time, energy).
+    - Strictly G/PG and Advertiser-Friendly: NO sexual, romantic, anatomical, medical, body-part, violence, self-harm, drug, or political topics.
+    - Instantly understandable in 2 seconds. Zero jargon.
     - Each topic must be 1 curiosity-gap sentence under 12 words.
     - Do NOT repeat or closely paraphrase any of these already-used topics:
     {avoid_list}
@@ -255,28 +348,35 @@ def refill_topics(channel: str, cfg: dict, used_topics: list[str]) -> list[str]:
     return [t.strip() for t in new_topics if isinstance(t, str) and t.strip() and t.strip().lower() not in used_lower]
 
 
-def get_next_topic(channel: str, cfg: dict) -> str:
+def get_next_topic(channel: str, cfg: dict) -> tuple[str, str, bool]:
+    """Returns (topic, trend_context, used_evergreen_queue)."""
     data = load_topics_data()
-    queue = data.get(channel, [])
     used = data.setdefault("used", {}).setdefault(channel, [])
 
+    trend_topic, trend_context = pick_live_trend_topic(channel, cfg, used)
+    if trend_topic:
+        print(f"[{channel}] Live Trend Selected: {trend_topic}")
+        return trend_topic, trend_context, False
+
+    queue = data.get(channel, [])
     if not queue:
-        print(f"[{channel}] Queue empty — asking Gemini for 15 binge-worthy, YouTube-safe topics...")
+        print(f"[{channel}] No live trend matched — refilling evergreen topics...")
         queue = refill_topics(channel, cfg, used)
         if not queue:
             raise RuntimeError(f"Gemini failed to generate fresh topics for {channel}")
         data[channel] = queue
         save_topics_data(data)
 
-    return queue[0]
+    return queue[0], "", True
 
 
-def consume_topic(channel: str, topic: str, episode_num: int) -> None:
+def consume_topic(channel: str, topic: str, episode_num: int, used_queue: bool) -> None:
     data = load_topics_data()
-    queue = data.get(channel, [])
-    if queue:
-        queue.pop(0)
-    data[channel] = queue
+    if used_queue:
+        queue = data.get(channel, [])
+        if queue:
+            queue.pop(0)
+        data[channel] = queue
 
     used = data.setdefault("used", {}).setdefault(channel, [])
     if topic not in used:
@@ -286,27 +386,33 @@ def consume_topic(channel: str, topic: str, episode_num: int) -> None:
     save_topics_data(data)
 
 
-def generate_script(topic: str, cfg: dict, episode_num: int) -> dict:
+def generate_script(topic: str, trend_context: str, cfg: dict, episode_num: int) -> dict:
+    context_block = (
+        f"Verified Live Trend Context (stick strictly to these facts—do NOT invent fake breaking news):\n{trend_context}\n"
+        if trend_context
+        else ""
+    )
     prompt = f"""
-    Write a viral, subscriber-converting, hilarious 30-second YouTube Short for the series "{cfg["series_name"]} #{episode_num}" on {cfg["brand_handle"]} ({cfg["niche"]}).
+    Write a viral, hilarious, crystal-clear 30-second YouTube Short for "{cfg["series_name"]} #{episode_num}" on {cfg["brand_handle"]} ({cfg["niche"]}).
     Comedy style: {cfg["roast_angle"]}.
     Topic: "{topic}"
+    {context_block}
 
-    SUBSCRIBER-GROWTH, RETENTION & YOUTUBE SAFETY RULES:
-    1. 100% YOUTUBE SAFE: Strictly G/PG and Advertiser-Friendly. ZERO profanity, ZERO sexual or body-part jokes, ZERO medical claims, ZERO hate speech. Keep roasts lighthearted and universally relatable.
-    2. 1.5-SECOND SCROLL-STOP HOOK (Sentence 1, max 9 words): Open with a shocking claim or playful callout that creates an instant curiosity gap so nobody swipes away. Never start with "Did you know", "Have you ever", or "Here is".
-    3. ESCALATION & IDENTITY: Keep every sentence in simple 6th-grade English with zero jargon. Every 2 sentences, escalate with a sharper joke, absurd everyday comparison, or twist ("And it gets funnier..."). Make viewers feel like they just discovered a favorite comedy-facts channel.
-    4. SEAMLESS LOOP + SUBSCRIBER MOMENTUM: End with a killer roast punchline that loops naturally back into Sentence 1 so viewers rewatch—WITHOUT sounding needy (NEVER say "like, comment, and subscribe" or "hit the bell" in the spoken script; the visual badge handles the subscribe nudge).
-    5. SWEET-SPOT LENGTH: Spoken narration ONLY. Strictly 80 to 95 words total (target 29-34 seconds for maximum YouTube Shorts watch-time credit). Short, punchy sentences. NO stage directions, NO hashtags, NO emojis.
-    6. HOOK BANNER: Write a punchy 3-to-5 word ALL-CAPS on-screen banner headline for the first 3 seconds (e.g. "YOUR BRAIN LIES DAILY", "PHONES TRICK YOUR EYES").
-    7. COMMENT BAIT: Write a funny 1-sentence debate/confession question for "pinned_comment" that makes viewers immediately reply in the comments (e.g. "Be honest: how many times did you do this today?").
-    8. ULTRA-CLEAN VIDEO QUERIES: For "video_queries", ONLY use 2-word phrases for space, nature, weather, landscapes, machines, cities, clocks, or electronics (e.g. "earth space", "rocket launch", "ocean waves", "city traffic", "lightning storm", "clock gears", "computer circuit"). NEVER query people, human bodies, faces, art, statues, bedrooms, bathrooms, beaches, swimwear, or medical scenes.
+    VIRAL RETENTION, SUBSCRIBER CTA & YOUTUBE SAFETY RULES:
+    1. 100% YOUTUBE SAFE: Strictly G/PG and Advertiser-Friendly. ZERO profanity, ZERO sexual or body-part jokes, ZERO medical claims, ZERO hate speech or mean harassment.
+    2. 1.5-SECOND SCROLL-STOP HOOK (Sentence 1, max 9 words): Open with a bold, funny, crystal-clear callout or trend hook so nobody swipes away. Never start with "Did you know", "Have you ever", or "Here is".
+    3. SUPER EASY TO UNDERSTAND: Simple 6th-grade English, zero jargon, one crystal-clear story. Escalate every 2 sentences with a sharp joke or absurd everyday comparison.
+    4. CREATOR-STYLE SPOKEN SUBSCRIBE CTA + PUNCHLINE: In the final 2 sentences, weave ONE fast, funny, non-needy 1-second subscribe roast (like "Hit subscribe before your brain deletes this" or "Subscribe so you sound smarter than your group chat tomorrow") followed immediately by a killer closing punchline that ties back to the hook. Never say boring phrases like "please like, share, and subscribe".
+    5. SWEET-SPOT LENGTH: Spoken narration ONLY. Strictly 80 to 95 words total (~30 seconds). Short, clean sentences with periods. NO stage directions, NO hashtags, NO emojis.
+    6. HOOK BANNER: Punchy 3-to-5 word ALL-CAPS headline for the first 3 seconds.
+    7. COMMENT BAIT: 1 funny debate/confession question for "pinned_comment" that sparks replies.
+    8. ULTRA-CLEAN VIDEO QUERIES: ONLY use 2-word phrases for space, nature, weather, landscapes, machines, cities, clocks, or electronics (e.g. "earth space", "rocket launch", "ocean waves", "city traffic", "lightning storm", "clock gears", "computer circuit"). NEVER query people, human bodies, faces, art, statues, bedrooms, bathrooms, beaches, swimwear, or medical scenes.
 
     Return ONLY valid JSON with these exact keys:
-    - "title": curiosity-gap, funny, family-safe title under 46 characters (do not include episode number; code appends it automatically)
+    - "title": curiosity-gap, funny, family-safe title under 46 characters (do not include episode number)
     - "hook_banner": 3-to-5 word ALL-CAPS hook text for the first 3 seconds
     - "pinned_comment": 1 funny, debate-starting question to pin in comments
-    - "description": 2 witty family-safe sentences + a fun 1-line reason to subscribe for tomorrow's episode + 3 relevant hashtags including #Shorts
+    - "description": 2 witty family-safe sentences + 1 fun line inviting viewers to subscribe for tomorrow's episode + 3 relevant hashtags including #Shorts
     - "tags": list of 8 high-search relevant tags
     - "script": the spoken narration
     - "video_queries": list of 8 safe 2-word filmable scenery/space/object/tech video search phrases
@@ -348,7 +454,6 @@ async def make_voiceover(text: str, cfg: dict, out_mp3: str) -> None:
     else:
         raise RuntimeError(f"Edge-TTS failed after 3 attempts: {last_err}")
 
-    # Polish voiceover: trim long dead-air pauses, add vocal compression, normalize to -14 LUFS
     try:
         subprocess.run(
             [
@@ -408,6 +513,13 @@ def make_viral_captions(
     if current:
         chunks.append(current)
 
+    # Sync the red Subscribe pill to the exact spoken "subscribe" cue if detected
+    sub_trigger = max(3.5, audio_dur - 4.0)
+    for w in words:
+        if "subscrib" in w.word.lower():
+            sub_trigger = max(3.5, float(w.start) - 0.15)
+            break
+
     header = """[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
@@ -428,21 +540,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     events = []
     end_ts = fmt_ass_ts(audio_dur + 0.15)
 
-    # Persistent subtle brand + episode badge for instant channel recall across feeds
     brand_label = ass_escape(f"{brand_handle}  •  EP #{episode_num}").upper()
     events.append(f"Dialogue: 1,0:00:00.00,{end_ts},Brand,,0,0,0,,{brand_label}")
 
-    # 3-second top scroll-stop hook banner
     banner_clean = ass_escape(hook_banner).upper()[:42]
     if banner_clean:
         events.append(f"Dialogue: 2,0:00:00.00,0:00:03.20,Hook,,0,0,0,,{banner_clean}")
 
-    # Non-intrusive final 3-second Subscribe pill (keeps seamless loop intact)
-    cta_start = fmt_ass_ts(max(3.5, audio_dur - 3.2))
     cta_label = ass_escape(f"SUBSCRIBE FOR EP #{episode_num + 1}")
-    events.append(f"Dialogue: 2,{cta_start},{end_ts},SubCTA,,0,0,0,,{cta_label}")
+    events.append(f"Dialogue: 2,{fmt_ass_ts(sub_trigger)},{end_ts},SubCTA,,0,0,0,,{cta_label}")
 
-    # Word-by-word active yellow pop highlight
     for c_idx, chunk in enumerate(chunks):
         next_chunk_start = chunks[c_idx + 1][0].start if c_idx + 1 < len(chunks) else None
         tokens = [ass_escape(w.word).upper() for w in chunk]
@@ -624,7 +731,6 @@ def render_short(queries: list[str], fallbacks: list[str], audio_mp3: str, capti
     if not valid_clips:
         raise RuntimeError("No verified YouTube-safe video clips downloaded — aborting upload.")
 
-    # ~3.5-second pattern-interrupt cuts across 8 segments for strong visual retention
     segment_count = max(8, len(search_list))
     clip_dur = total_dur / segment_count
 
@@ -672,7 +778,6 @@ def render_short(queries: list[str], fallbacks: list[str], audio_mp3: str, capti
         f"[vcat]ass={captions_ass}[vout]",
     ]
 
-    # Optional: drop a copyright-free bgm.mp3 in your repo to auto-mix at 10% volume
     bgm_path = Path("bgm.mp3")
     if bgm_path.exists() and bgm_path.stat().st_size > 10_000:
         bgm_idx = audio_idx + 1
@@ -755,10 +860,10 @@ def main() -> None:
     cfg = CHANNEL_CONFIG[args.channel]
     try:
         episode_num = get_episode_number(args.channel)
-        topic = get_next_topic(args.channel, cfg)
+        topic, trend_context, used_queue = get_next_topic(args.channel, cfg)
         print(f"[{args.channel}] {cfg['series_name']} #{episode_num} — Topic: {topic}")
 
-        meta = generate_script(topic, cfg, episode_num)
+        meta = generate_script(topic, trend_context, cfg, episode_num)
         print(f"[{args.channel}] Title: {meta['title']} ({cfg['series_name']} #{episode_num})")
         print(f"[{args.channel}] Hook Banner: {meta['hook_banner']}")
         print(f"[{args.channel}] Ready-to-Pin Comment: {meta['pinned_comment']}")
@@ -778,7 +883,7 @@ def main() -> None:
         audit_final_video_safety("output.mp4", meta)
 
         video_id = upload_youtube("output.mp4", meta, cfg, episode_num)
-        consume_topic(args.channel, topic, episode_num)
+        consume_topic(args.channel, topic, episode_num, used_queue)
         print(f"[{args.channel}] Uploaded Unlisted: https://youtube.com/shorts/{video_id}")
     finally:
         cleanup_temp_files()
