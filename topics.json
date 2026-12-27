@@ -98,6 +98,9 @@
     ],
     "fumbled": [
       "Blockbuster laughed right out of buying tiny little Netflix."
+    ],
+    "pricetagroast": [
+      "Why does a designer paperclip cost more than my groceries?"
     ]
   },
   "episode_counts": {
@@ -115,7 +118,8 @@
     "illegalwhy": 2,
     "carthypnosis": 2,
     "sneakybillions": 2,
-    "fumbled": 2
+    "fumbled": 2,
+    "pricetagroast": 2
   },
   "doomsday": [
     "What if gravity stopped working every time you tried to take a nap?",
@@ -228,5 +232,21 @@
     "A watch company invented digital watches and then hid them in a drawer.",
     "Kodak invented the digital camera and then tried to ban it.",
     "Nintendo partnered with Sony to make a console and got publicly dumped."
+  ],
+  "pricetagroast": [
+    "This plain white t-shirt costs as much as a bicycle.",
+    "Paying sports car prices for a tiny plastic brick.",
+    "Why does designer bottled water cost more than gasoline?",
+    "This tiny leather pouch costs more than my couch.",
+    "Buying a gold-plated pencil sharpener for your homework.",
+    "Why does a designer hoodie cost more than my TV?",
+    "This fancy coffee mug costs more than the coffee machine.",
+    "Paying concert ticket prices for a plain cotton sock.",
+    "Why does a designer notebook cost more than my textbooks?",
+    "This luxury umbrella costs more than a decent jacket.",
+    "Buying a designer dog collar that costs more than my shoes.",
+    "Why does a crystal paperweight cost more than my desk?",
+    "This luxury baseball cap costs more than my winter coat.",
+    "Paying airplane ticket prices for a fancy wooden spoon."
   ]
 }
