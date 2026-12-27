@@ -91,7 +91,8 @@
       "Guy Buys Random Ranch Only To Find Ancient Dinosaur Footprints Everywhere"
     ],
     "mapglitch": [
-      "Who left this tiny country trapped completely inside Italy?"
+      "Who left this tiny country trapped completely inside Italy?",
+      "Why does one street in two countries have different bedtimes?"
     ],
     "oopsinvent": [
       "A dropped plate shattered into the world's most famous safety glass."
@@ -138,7 +139,7 @@
     "botjob": 3,
     "nottodayscammer": 3,
     "timewarp": 3,
-    "mapglitch": 2,
+    "mapglitch": 3,
     "oopsinvent": 2,
     "illegalwhy": 2,
     "carthypnosis": 2,
@@ -198,7 +199,6 @@
     "Why are deep sea squids throwing glowing slime at everyone?"
   ],
   "mapglitch": [
-    "Why does one street in two countries have different bedtimes?",
     "Whoever drew this border must have been playing mini-golf.",
     "This random bridge is the only thing stopping international chaos.",
     "How did a tiny river island change ownership twice a year?",
