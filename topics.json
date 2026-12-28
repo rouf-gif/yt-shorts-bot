@@ -126,7 +126,8 @@
     ],
     "fumbled": [
       "Blockbuster laughed right out of buying tiny little Netflix.",
-      "Toys R Us handed their online sales to Amazon for free."
+      "Toys R Us handed their online sales to Amazon for free.",
+      "A bookstore owner rejected selling books on the brand-new internet."
     ],
     "pricetagroast": [
       "Why does a designer paperclip cost more than my groceries?",
@@ -166,7 +167,7 @@
     "illegalwhy": 4,
     "carthypnosis": 4,
     "sneakybillions": 4,
-    "fumbled": 3,
+    "fumbled": 4,
     "pricetagroast": 3,
     "iqtrapdoor": 3,
     "brainmeltmath": 2,
@@ -261,7 +262,6 @@
     "Throwing a frisbee at a lifeguard is illegal in California."
   ],
   "fumbled": [
-    "A bookstore owner rejected selling books on the brand-new internet.",
     "Decca Records turned down the Beatles because guitar bands were finished.",
     "Yahoo said no to buying Google for pocket change.",
     "NASA threw away the original moon landing video tapes by accident.",
