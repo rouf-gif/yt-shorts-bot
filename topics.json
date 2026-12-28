@@ -116,7 +116,8 @@
     ],
     "carthypnosis": [
       "Why Corporate America Keeps Raising Prices And You Keep Paying",
-      "Why your grocery store is secretly panicking over the cult soda panic!"
+      "Why your grocery store is secretly panicking over the cult soda panic!",
+      "Why that shopping cart is swallowing your cash."
     ],
     "sneakybillions": [
       "How Lab-Grown Diamonds Destroyed the Diamond Monopoly Without Breaking a Sweat",
@@ -162,7 +163,7 @@
     "mapglitch": 4,
     "oopsinvent": 4,
     "illegalwhy": 4,
-    "carthypnosis": 3,
+    "carthypnosis": 4,
     "sneakybillions": 3,
     "fumbled": 3,
     "pricetagroast": 3,
@@ -350,5 +351,21 @@
     "Why are frozen soap bubbles shattering like glass in midair?",
     "Did someone spill liquid silver all over the sunset?",
     "Why is the rain falling straight up into the clouds?"
+  ],
+  "carthypnosis": [
+    "The secret bakery smell trapping you near cookies.",
+    "Why cereal is always hiding at your eye level.",
+    "How bright red sale tags trick your brain instantly.",
+    "Why checkout candy bars attack you while waiting.",
+    "The maze layout designed to make you buy chips.",
+    "Why dairy is always buried at the back corner.",
+    "How giant carts make your few snacks look tiny.",
+    "Why upbeat music makes you walk and spend faster.",
+    "The sample lady is secretly your grocery kryptonite.",
+    "Why checkout lines are intentionally slow and torturous.",
+    "How endcap displays secretly force you to buy soda.",
+    "Why frozen pizza boxes always look happier than reality.",
+    "The sneaky reason mirrors are hiding above the donuts.",
+    "Why buying bulk snacks actually empties your wallet faster."
   ]
 }
