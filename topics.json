@@ -66,7 +66,8 @@
     ],
     "doomsday": [
       "What if your entire living room suddenly turned into sticky peanut butter?",
-      "What if gravity stopped working every time you tried to take a nap?"
+      "What if gravity stopped working every time you tried to take a nap?",
+      "What if earth's oceans were replaced entirely by warm sparkling soda?"
     ],
     "yelpaliens": [
       "Gravity here made my luggage weigh four billion pounds.",
@@ -142,7 +143,7 @@
   "episode_counts": {
     "science": 18,
     "tech": 11,
-    "doomsday": 3,
+    "doomsday": 4,
     "yelpaliens": 3,
     "thalasso": 3,
     "skybroke": 3,
@@ -163,7 +164,6 @@
     "secrettap": 3
   },
   "doomsday": [
-    "What if earth's oceans were replaced entirely by warm sparkling soda?",
     "What if every smartphone battery suddenly lasted for only three seconds?",
     "What if clouds were made of giant floating balls of cotton candy?",
     "What if the moon turned into a giant glowing cheese wheel tonight?",
