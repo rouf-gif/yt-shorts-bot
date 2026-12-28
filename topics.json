@@ -140,7 +140,8 @@
       "What has a face and two hands but no arms?"
     ],
     "brainmeltmath": [
-      "Why sharing your birthday with a stranger is guaranteed."
+      "Why sharing your birthday with a stranger is guaranteed.",
+      "Your GPS is lying about the fastest route home."
     ],
     "liesbelieved": [
       "Does dropping food on the floor really give it five safe seconds?"
@@ -172,7 +173,7 @@
     "fumbled": 4,
     "pricetagroast": 4,
     "iqtrapdoor": 4,
-    "brainmeltmath": 2,
+    "brainmeltmath": 3,
     "liesbelieved": 2,
     "viralalarm": 3,
     "secrettap": 3
@@ -306,7 +307,6 @@
     "What runs all around a backyard without ever moving?"
   ],
   "brainmeltmath": [
-    "Your GPS is lying about the fastest route home.",
     "Why shuffling a deck creates a completely new universe.",
     "Why flipping a coin five times ruins your intuition.",
     "Why the door you pick actually changes your odds.",
