@@ -144,7 +144,8 @@
       "Your GPS is lying about the fastest route home."
     ],
     "liesbelieved": [
-      "Does dropping food on the floor really give it five safe seconds?"
+      "Does dropping food on the floor really give it five safe seconds?",
+      "Can swallowing gum actually stay in your stomach for seven years?"
     ],
     "viralalarm": [
       "Why combining every free streaming app actually lets you cancel Netflix",
@@ -174,7 +175,7 @@
     "pricetagroast": 4,
     "iqtrapdoor": 4,
     "brainmeltmath": 3,
-    "liesbelieved": 2,
+    "liesbelieved": 3,
     "viralalarm": 3,
     "secrettap": 3
   },
@@ -322,7 +323,6 @@
     "Why winning a raffle twice is actually bound to happen."
   ],
   "liesbelieved": [
-    "Can swallowing gum actually stay in your stomach for seven years?",
     "Does cracking your knuckles really give you arthritis later in life?",
     "Does reading in the dark actually ruin your eyesight forever?",
     "Do goldfish really have a memory span of only three seconds?",
