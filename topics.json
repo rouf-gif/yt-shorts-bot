@@ -63,7 +63,8 @@
       "Why clearing all your open apps actually ruins your battery.",
       "AI solved a massive math mystery, but humans are totally lost.",
       "Microsoft is letting AI completely rewrite Windows 11 apps using Claude!",
-      "Samsung's wild 1,100Hz monitor is so fast it sees tomorrow"
+      "Samsung's wild 1,100Hz monitor is so fast it sees tomorrow",
+      "This insane new gaming GPU packs a jaw-dropping 96 Gigabytes of VRAM!"
     ],
     "doomsday": [
       "What if your entire living room suddenly turned into sticky peanut butter?",
@@ -160,7 +161,7 @@
   },
   "episode_counts": {
     "science": 19,
-    "tech": 11,
+    "tech": 12,
     "doomsday": 4,
     "yelpaliens": 4,
     "thalasso": 4,
