@@ -92,7 +92,8 @@
     "botjob": [
       "Shenzhen's AI tennis robots are serving up mind-blowing rallies!",
       "Will 2027 really be the year artificial intelligence finally breaks the world?",
-      "This insane air hockey robot just humiliated a human pro 7-0!"
+      "This insane air hockey robot just humiliated a human pro 7-0!",
+      "This robotic vacuum just judged my messy living room skills."
     ],
     "nottodayscammer": [
       "The latest calendar phishing scam is booking fake meetings directly into your schedule!",
@@ -170,7 +171,7 @@
     "yelpaliens": 5,
     "thalasso": 5,
     "skybroke": 4,
-    "botjob": 4,
+    "botjob": 5,
     "nottodayscammer": 4,
     "timewarp": 4,
     "mapglitch": 4,
@@ -373,5 +374,21 @@
     "Why frozen pizza boxes always look happier than reality.",
     "The sneaky reason mirrors are hiding above the donuts.",
     "Why buying bulk snacks actually empties your wallet faster."
+  ],
+  "botjob": [
+    "Watch an AI folding laundry better than your mom.",
+    "This kitchen robot cooks gourmet meals while I burn toast.",
+    "An AI dishwasher loads dishes better than your roommate ever did.",
+    "This smart fridge just told me to put down the snacks.",
+    "Watch an office robot finish paperwork in two seconds flat.",
+    "This AI lawnmower cuts grass straighter than any human perfectionist.",
+    "An automated grocery cart follows me like a loyal pet.",
+    "This AI mirror just rated my morning hair a zero.",
+    "Watch a robot folding fitted sheets without crying.",
+    "This smart trash can aims better than anyone in the office.",
+    "An AI tutor explains math better than my entire school year.",
+    "This robotic dog just fetched my slippers with zero complaints.",
+    "Watch an AI ironing shirts smoother than a luxury hotel.",
+    "This smart closet picks my outfits better than I do."
   ]
 }
