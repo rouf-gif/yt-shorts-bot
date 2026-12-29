@@ -157,7 +157,8 @@
     ],
     "brainmeltmath": [
       "Why sharing your birthday with a stranger is guaranteed.",
-      "Your GPS is lying about the fastest route home."
+      "Your GPS is lying about the fastest route home.",
+      "Why shuffling a deck creates a completely new universe."
     ],
     "liesbelieved": [
       "Does dropping food on the floor really give it five safe seconds?",
@@ -192,7 +193,7 @@
     "fumbled": 5,
     "pricetagroast": 5,
     "iqtrapdoor": 5,
-    "brainmeltmath": 3,
+    "brainmeltmath": 4,
     "liesbelieved": 3,
     "viralalarm": 4,
     "secrettap": 4
@@ -318,7 +319,6 @@
     "What runs all around a backyard without ever moving?"
   ],
   "brainmeltmath": [
-    "Why shuffling a deck creates a completely new universe.",
     "Why flipping a coin five times ruins your intuition.",
     "Why the door you pick actually changes your odds.",
     "Why buying more lottery tickets guarantees you lose smarter.",
