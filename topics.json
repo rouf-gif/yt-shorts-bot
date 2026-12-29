@@ -146,7 +146,8 @@
     "pricetagroast": [
       "Why does a designer paperclip cost more than my groceries?",
       "This plain white t-shirt costs as much as a bicycle.",
-      "Paying sports car prices for a tiny plastic brick."
+      "Paying sports car prices for a tiny plastic brick.",
+      "Why does designer bottled water cost more than gasoline?"
     ],
     "iqtrapdoor": [
       "What goes up when the rain comes down?",
@@ -188,7 +189,7 @@
     "carthypnosis": 5,
     "sneakybillions": 5,
     "fumbled": 5,
-    "pricetagroast": 4,
+    "pricetagroast": 5,
     "iqtrapdoor": 4,
     "brainmeltmath": 3,
     "liesbelieved": 3,
@@ -290,7 +291,6 @@
     "Nintendo partnered with Sony to make a console and got publicly dumped."
   ],
   "pricetagroast": [
-    "Why does designer bottled water cost more than gasoline?",
     "This tiny leather pouch costs more than my couch.",
     "Buying a gold-plated pencil sharpener for your homework.",
     "Why does a designer hoodie cost more than my TV?",
