@@ -180,7 +180,8 @@
     "liesbelieved": [
       "Does dropping food on the floor really give it five safe seconds?",
       "Can swallowing gum actually stay in your stomach for seven years?",
-      "Does cracking your knuckles really give you arthritis later in life?"
+      "Does cracking your knuckles really give you arthritis later in life?",
+      "Does reading in the dark actually ruin your eyesight forever?"
     ],
     "viralalarm": [
       "Why combining every free streaming app actually lets you cancel Netflix",
@@ -214,7 +215,7 @@
     "pricetagroast": 6,
     "iqtrapdoor": 6,
     "brainmeltmath": 5,
-    "liesbelieved": 4,
+    "liesbelieved": 5,
     "viralalarm": 5,
     "secrettap": 5
   },
@@ -344,7 +345,6 @@
     "Why winning a raffle twice is actually bound to happen."
   ],
   "liesbelieved": [
-    "Does reading in the dark actually ruin your eyesight forever?",
     "Do goldfish really have a memory span of only three seconds?",
     "Does sitting too close to the television actually destroy your vision?",
     "Does eating bread crusts really make your hair grow curly?",
