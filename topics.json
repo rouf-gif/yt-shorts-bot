@@ -71,7 +71,8 @@
       "What if your entire living room suddenly turned into sticky peanut butter?",
       "What if gravity stopped working every time you tried to take a nap?",
       "What if earth's oceans were replaced entirely by warm sparkling soda?",
-      "What if every smartphone battery suddenly lasted for only three seconds?"
+      "What if every smartphone battery suddenly lasted for only three seconds?",
+      "What if clouds were made of giant floating balls of cotton candy?"
     ],
     "yelpaliens": [
       "Gravity here made my luggage weigh four billion pounds.",
@@ -181,7 +182,7 @@
   "episode_counts": {
     "science": 20,
     "tech": 12,
-    "doomsday": 5,
+    "doomsday": 6,
     "yelpaliens": 5,
     "thalasso": 5,
     "skybroke": 4,
@@ -202,7 +203,6 @@
     "secrettap": 4
   },
   "doomsday": [
-    "What if clouds were made of giant floating balls of cotton candy?",
     "What if the moon turned into a giant glowing cheese wheel tonight?",
     "What if all the traffic lights stayed red for an entire year?",
     "What if your household vacuum cleaner suddenly gained super-speed powers?",
