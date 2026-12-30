@@ -112,7 +112,8 @@
       "Rookie's first day of digging unearths an ancient Roman relic",
       "Guy Buys Random Ranch Only To Find Ancient Dinosaur Footprints Everywhere",
       "Why an Egyptian Governor Kept a Rare Washing Stool in His Tomb",
-      "Family holiday trip accidentally unearths mind-blowing ancient bones discovery!"
+      "Family holiday trip accidentally unearths mind-blowing ancient bones discovery!",
+      "Medieval knight starts a massive neighborhood war over a stolen bucket"
     ],
     "mapglitch": [
       "Who left this tiny country trapped completely inside Italy?",
@@ -194,7 +195,7 @@
     "skybroke": 5,
     "botjob": 6,
     "nottodayscammer": 6,
-    "timewarp": 5,
+    "timewarp": 6,
     "mapglitch": 5,
     "oopsinvent": 5,
     "illegalwhy": 5,
@@ -400,5 +401,21 @@
     "This robotic dog just fetched my slippers with zero complaints.",
     "Watch an AI ironing shirts smoother than a luxury hotel.",
     "This smart closet picks my outfits better than I do."
+  ],
+  "timewarp": [
+    "Smartest cat in history accidentally gets elected mayor of a town",
+    "Lazy lazy pirates forget to pack water and panic instantly",
+    "Accidental inventor leaves milk out too long and creates fancy cheese",
+    "Clueless prince gets lost in his own tiny castle garden",
+    "Unlucky farmer trips over a giant sparkling rock in his yard",
+    "Confused explorers try to deliver a letter to the wrong planet",
+    "Sleepy watchman forgets to lock the giant castle front door",
+    "Extremely clumsy wizard accidentally invents the world's crunchiest snack",
+    "Bored bakers accidentally bake a whole table into a pie",
+    "Forgetful king leaves his entire crown inside a fast-food wagon",
+    "Stubborn goat refuses to move and delays a royal wedding",
+    "Lazy painters accidentally paint the ceiling upside down for laughs",
+    "Clueless captain tries to sail a ship through a cornfield",
+    "Distracted musician accidentally composes a song entirely about sneezes"
   ]
 }
