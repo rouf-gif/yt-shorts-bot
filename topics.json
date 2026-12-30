@@ -168,7 +168,8 @@
       "What goes up when the rain comes down?",
       "What has keys but can never open a door?",
       "What has a face and two hands but no arms?",
-      "What gets wetter the more it dries?"
+      "What gets wetter the more it dries?",
+      "What has to be broken before you can use it?"
     ],
     "brainmeltmath": [
       "Why sharing your birthday with a stranger is guaranteed.",
@@ -210,7 +211,7 @@
     "sneakybillions": 6,
     "fumbled": 6,
     "pricetagroast": 6,
-    "iqtrapdoor": 5,
+    "iqtrapdoor": 6,
     "brainmeltmath": 4,
     "liesbelieved": 4,
     "viralalarm": 5,
@@ -317,7 +318,6 @@
     "Paying airplane ticket prices for a fancy wooden spoon."
   ],
   "iqtrapdoor": [
-    "What has to be broken before you can use it?",
     "What goes all the way around the world while staying in the corner?",
     "What has one eye but cannot see a thing?",
     "What invention lets you look right through a solid wall?",
